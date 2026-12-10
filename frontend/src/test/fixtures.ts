@@ -105,6 +105,7 @@ export function plan(overrides: Partial<TripPlan> = {}): TripPlan {
     meta: {
       timings_ms: { total: 100 },
       weather_lattice_deg: 0.1,
+      weather_downloaded_by: "server",
       external_calls: {
         total: 2,
         failed: 0,

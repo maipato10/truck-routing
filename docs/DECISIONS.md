@@ -305,3 +305,42 @@ code familiar to the people who will maintain it.
   styling anything MapLibre also styles.
 - Tailwind's base reset removes default heading sizes, list bullets and margins. Pages with running text (the rules
   page) style those explicitly, and the checkpoint popup sets its list bullets inline.
+
+## ADR-024 — The browser downloads the weather and place suggestions
+
+**Context.** On Render's free plan, every search showed all checkpoints as Unknown. The server log said
+`open-meteo rate_limited`, and Photon refused the connection outright, even for a tiny Austin → San Antonio trip. From a
+home connection both answered normally. Open-Meteo's free tier limits each internet address, and a free cloud host
+shares one outgoing address between many apps, which use up the allowance first.
+
+**Options considered.**
+1. A paid Open-Meteo key (about €29 a month). Already supported (`OPEN_METEO_API_KEY`), but not free.
+2. Another free host. Most share outgoing addresses the same way, so the same limit is likely.
+3. Let each user's browser download the forecasts and the suggestions. Both services allow browsers (CORS `*`), and each
+   user then has their own allowance, as on a home connection.
+
+**Decision.** Option 3, with the server still doing all the thinking:
+1. `POST /api/trips/weather-needs` plans the routes (cached 6 h) and returns the lattice points and the hours needed:
+   departure − 1 h to the latest arrival + 48 h (the delay search) + 2 h.
+2. The browser downloads those points from Open-Meteo, with the same request and parsing as the server provider
+   (`src/api/openMeteo.ts` mirrors `providers/open_meteo.py`): 100 places a request, 4 at a time, one retry, and a 30-min
+   in-memory cache, as on the server.
+3. `POST /api/trips/plan` with `forecasts` scores them. Missing or malformed points are Unknown, never Low.
+
+Place suggestions go straight to Photon from the browser (`src/api/photon.ts` mirrors `providers/photon.py`).
+
+**Safeguards.**
+- **Uploaded forecasts are never cached on the server.** They only change the uploader's own result, so one user cannot
+  change what another sees.
+- **The upload is bounded:** at most 1,000 points and 192 hours each (a cross-country trip sends about 0.8 MB);
+  `DATA_UPLOAD_MAX_MEMORY_SIZE` is 8 MB.
+- **A secret key never reaches the browser:** with `OPEN_METEO_API_KEY` set, the server downloads.
+- **Fixture and test weather stay on the server,** so the offline demo and the tests are unchanged.
+  `NEXT_PUBLIC_PLACE_SEARCH=api` keeps place search on the API for them.
+
+**Consequences.**
+- A search is two API calls instead of one. The second reuses the cached routes, so it adds little.
+- Forecasts are no longer shared between users through Redis. Each browser keeps its own for 30 minutes.
+- `WEATHER_FETCH=server` restores the old flow on a host with its own address. `meta.weather_downloaded_by` and
+  "Where this data comes from" say which one ran.
+

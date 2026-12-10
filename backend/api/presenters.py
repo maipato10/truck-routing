@@ -177,7 +177,14 @@ def _levels(matrix: list[list[RiskLevel | None]]) -> list[list[int | None]]:
     return [[None if v is None else int(v) for v in row] for row in matrix]
 
 
-def present_plan(plan: TripPlan, log: CallLog, weather_provider: str) -> s.TripPlanOut:
+def present_plan(
+    plan: TripPlan,
+    log: CallLog,
+    weather_provider: str,
+    browser: s.BrowserForecastsIn | None = None,
+) -> s.TripPlanOut:
+    """`browser`: the download report when the browser fetched the forecasts (ADR-024); its
+    requests are counted with the server's so the budget report covers the whole search."""
     req = plan.request
     order = plan.ranking.order if plan.ranking else tuple(range(len(plan.routes)))
     ids = [r.id for r in plan.routes]
@@ -233,6 +240,18 @@ def present_plan(plan: TripPlan, log: CallLog, weather_provider: str) -> s.TripP
     log_calls = list(log.calls)
     by_provider = Counter(c.provider for c in log_calls)
     weather_locations = sum(c.locations for c in log_calls if c.provider == weather_provider)
+    total, failed = len(log_calls), sum(1 for c in log_calls if not c.ok)
+    cache_hits = log.cache_hits.get("forecast", 0)
+    timings = dict(plan.timings_ms)
+    if browser is not None:
+        total += browser.requests
+        failed += browser.failed
+        if browser.requests:
+            by_provider[weather_provider] += browser.requests
+        cache_hits = browser.cache_hits
+        weather_locations += max(plan.forecast.unique_points - browser.cache_hits, 0)
+        timings["weather_browser"] = round(browser.elapsed_ms, 1)
+        timings["total"] = round(timings.get("total", 0) + browser.elapsed_ms, 1)
     return s.TripPlanOut(
         origin=s.PlaceOut(label=req.origin_label, lat=req.origin.lat, lon=req.origin.lon),
         destination=s.PlaceOut(
@@ -260,20 +279,21 @@ def present_plan(plan: TripPlan, log: CallLog, weather_provider: str) -> s.TripP
             snow_in_hr=hm.snow_in_hr,
         ),
         meta=s.MetaOut(
-            timings_ms=plan.timings_ms,
+            timings_ms=timings,
             weather_lattice_deg=plan.weather_lattice_deg,
             external_calls=s.ExternalCallsOut(
-                total=len(log_calls),
-                failed=sum(1 for c in log_calls if not c.ok),
+                total=total,
+                failed=failed,
                 by_provider=dict(by_provider),
                 weather_locations_requested=weather_locations,
                 weather_points_before_dedup=plan.forecast.requested_points,
                 weather_points_after_dedup=plan.forecast.unique_points,
-                weather_cache_hits=log.cache_hits.get("forecast", 0),
+                weather_cache_hits=cache_hits,
                 routes_from_cache=plan.route_set.from_cache,
             ),
             routing_provider=plan.route_set.provider,
             weather_provider=weather_provider,
+            weather_downloaded_by="browser" if browser is not None else "server",
             warnings=plan.warnings,
             generated_at=datetime.now(UTC),
         ),

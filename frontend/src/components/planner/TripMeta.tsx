@@ -34,7 +34,12 @@ export function TripMeta({ plan }: { plan: TripPlan }) {
       <summary>Where this data comes from</summary>
       <ul className={`${ui.warnings} mt-2 space-y-1`}>
         <li>Roads: {routingName(m.routing_provider)}.</li>
-        <li>Weather: {weatherName(m.weather_provider)}.</li>
+        <li>
+          Weather: {weatherName(m.weather_provider)}
+          {m.weather_downloaded_by === "browser" &&
+            ", downloaded by your browser and then scored by the server (the free forecast service limits shared servers, not people)"}
+          .
+        </li>
         <li>
           Weather was checked at {plural(c.weather_points_after_dedup, "place")} along the three routes
           {merged > 0 && <> (where routes share a road, the same place is only checked once)</>}.{" "}

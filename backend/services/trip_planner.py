@@ -303,16 +303,25 @@ def _heatmap(
     return grid
 
 
-def plan_trip(req: TripRequest, log: CallLog) -> TripPlan:
-    t0 = time.perf_counter()
+@dataclass(frozen=True)
+class _Prepared:
+    """Everything decided before any weather is read: routes, checkpoints and weather points."""
+
+    route_set: RouteSet
+    sampled: list[_Sampled]
+    lattice: float
+    corridor: CorridorGrid
+    keys: list[LatLon]  # lattice points to forecast; duplicates expected
+    departure_utc: datetime
+    origin_tz: str
+
+
+def _prepare(req: TripRequest) -> _Prepared:
     p = providers()
     origin_tz = timezone_at(req.origin)
     departure_utc = departure_to_utc(req.departure_local, origin_tz)
     truck = TruckProfile(gross_weight_lb=TRACTOR_TRAILER_TARE_LB + req.load_lb)
-
     route_set = plan_routes(p.routing, req.origin, req.destination, truck)
-    t_routes = time.perf_counter()
-
     # Weather: every checkpoint of every route + every corridor cell, in ONE deduplicated batch.
     sampled = [_sample(r, req.interval_mi) for r in route_set.routes]
     positions = [s.position for sr in sampled for s in sr.samples]
@@ -322,8 +331,56 @@ def plan_trip(req: TripRequest, log: CallLog) -> TripPlan:
         corridor_buffer_m(req.origin, req.destination),
         HEATMAP_MAX_CELLS,
     )
-    keys = [snap(p, lattice) for p in positions] + list(corridor.cells)
-    batch = fetch_forecasts(p.weather, keys, log)
+    keys = [snap(pos, lattice) for pos in positions] + list(corridor.cells)
+    return _Prepared(route_set, sampled, lattice, corridor, keys, departure_utc, origin_tz)
+
+
+@dataclass(frozen=True)
+class WeatherNeeds:
+    """What the browser must download when it fetches the weather itself (ADR-024)."""
+
+    points: list[LatLon]  # unique lattice points
+    start_utc: datetime  # first hour needed (on the hour)
+    hours: int  # number of hourly values needed from start_utc
+
+
+def weather_needs(req: TripRequest) -> WeatherNeeds:
+    """The hours cover departure − 1 h to the latest arrival + the 48 h delay search + 2 h."""
+    prep = _prepare(req)
+    latest = max(
+        eta_mod.eta(
+            prep.departure_utc,
+            eta_mod.cumulative_seconds(sr.route.segment_durations_s)[-1],
+            req.hours_of_service,
+        )
+        for sr in prep.sampled
+    )
+    start = floor_hour(prep.departure_utc) - timedelta(hours=1)
+    end = latest + timedelta(hours=HEATMAP_HOURS + 2)
+    hours = int((end - start) / timedelta(hours=1)) + 1
+    return WeatherNeeds(list(dict.fromkeys(prep.keys)), start, hours)
+
+
+def plan_trip(req: TripRequest, log: CallLog, supplied: ForecastBatch | None = None) -> TripPlan:
+    """`supplied`: forecasts the browser downloaded (ADR-024). Without it, the server fetches."""
+    t0 = time.perf_counter()
+    prep = _prepare(req)
+    route_set, sampled, lattice, corridor = (
+        prep.route_set,
+        prep.sampled,
+        prep.lattice,
+        prep.corridor,
+    )
+    departure_utc, origin_tz = prep.departure_utc, prep.origin_tz
+    t_routes = time.perf_counter()
+    if supplied is None:
+        batch = fetch_forecasts(providers().weather, prep.keys, log)
+    else:
+        batch = supplied
+        unique = list(dict.fromkeys(prep.keys))
+        batch.requested_points, batch.unique_points = len(prep.keys), len(unique)
+        # Points the browser did not send are unavailable (Unknown), never guessed.
+        batch.series = {k: batch.series.get(k) for k in unique}
     t_weather = time.perf_counter()
 
     routes = [

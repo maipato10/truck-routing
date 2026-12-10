@@ -108,6 +108,12 @@ PHOTON_URL = os.environ.get("PHOTON_URL", "https://photon.komoot.io")
 OPEN_METEO_URL = os.environ.get("OPEN_METEO_URL", "https://api.open-meteo.com")
 OPEN_METEO_API_KEY = os.environ.get("OPEN_METEO_API_KEY", "")
 HTTP_USER_AGENT = os.environ.get("HTTP_USER_AGENT", "truck-routing-demo/0.1")
+# Who downloads the Open-Meteo forecasts (ADR-024). "browser": each user's browser, so the free
+# per-address allowance is theirs; shared cloud addresses (Render's free plan) are rate limited.
+# "server": the API itself. Only Open-Meteo without an API key can be fetched by the browser.
+WEATHER_FETCH = os.environ.get("WEATHER_FETCH", "browser")
+# Browser-fetched forecasts arrive in the plan request (up to ~2 MB for a cross-country trip).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 8 * 1024 * 1024
 
 LOGGING = {
     "version": 1,

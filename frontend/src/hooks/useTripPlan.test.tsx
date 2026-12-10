@@ -20,13 +20,17 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
+const serverWeather = { fetch_in_browser: false, source_url: "", points: [], start_unix: 0, hours: 0 };
+
 afterEach(() => vi.unstubAllGlobals());
 
 it("aborts the in-flight request when the trip changes and never shows the old plan", async () => {
   const signals: AbortSignal[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn((_url: string, init: RequestInit) => {
+    vi.fn((url: string, init: RequestInit) => {
+      // Step 1 of a search: the API downloads the weather itself (as in fixture mode).
+      if (url.endsWith("/weather-needs")) return Promise.resolve(new Response(JSON.stringify(serverWeather)));
       signals.push(init.signal as AbortSignal);
       return new Promise((resolve, reject) => {
         init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));

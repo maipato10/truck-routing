@@ -105,6 +105,66 @@
         }
       }
     },
+    "/api/trips/weather-needs": {
+      "post": {
+        "operationId": "api_views_trip_weather_needs",
+        "summary": "Trip Weather Needs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherNeedsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "description": "Step 1 of a search when the browser downloads the weather (ADR-024): plan the routes and\nlist the forecast points and hours. Step 2 is /trips/plan with `forecasts`.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripRequestIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
     "/api/trips/plan": {
       "post": {
         "operationId": "api_views_plan",
@@ -418,6 +478,282 @@
           "message"
         ],
         "title": "ErrorOut",
+        "type": "object"
+      },
+      "WeatherNeedsOut": {
+        "properties": {
+          "fetch_in_browser": {
+            "description": "False: skip the download and call /trips/plan without forecasts.",
+            "title": "Fetch In Browser",
+            "type": "boolean"
+          },
+          "source_url": {
+            "description": "Open-Meteo base URL to download from.",
+            "title": "Source Url",
+            "type": "string"
+          },
+          "points": {
+            "description": "(lat, lon) lattice points.",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "start_unix": {
+            "title": "Start Unix",
+            "type": "integer"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fetch_in_browser",
+          "source_url",
+          "points",
+          "start_unix",
+          "hours"
+        ],
+        "title": "WeatherNeedsOut",
+        "type": "object"
+      },
+      "BrowserForecastsIn": {
+        "properties": {
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/BrowserSeriesIn"
+            },
+            "maxItems": 1000,
+            "title": "Series",
+            "type": "array"
+          },
+          "requests": {
+            "default": 0,
+            "description": "Requests the browser made.",
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Requests",
+            "type": "integer"
+          },
+          "failed": {
+            "default": 0,
+            "description": "Of those, how many failed.",
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Failed",
+            "type": "integer"
+          },
+          "cache_hits": {
+            "default": 0,
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Cache Hits",
+            "type": "integer"
+          },
+          "elapsed_ms": {
+            "default": 0,
+            "maximum": 600000,
+            "minimum": 0,
+            "title": "Elapsed Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "series"
+        ],
+        "title": "BrowserForecastsIn",
+        "type": "object"
+      },
+      "BrowserSeriesIn": {
+        "description": "One location's hourly forecast as the browser downloaded it from Open-Meteo (ADR-024).\nUnits as the server would request them: mph and inches per hour (rain + showers).",
+        "properties": {
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Lon",
+            "type": "number"
+          },
+          "start_unix": {
+            "description": "UTC time of the first value, on the hour.",
+            "title": "Start Unix",
+            "type": "integer"
+          },
+          "wind_mph": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 192,
+            "title": "Wind Mph",
+            "type": "array"
+          },
+          "gust_mph": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 192,
+            "title": "Gust Mph",
+            "type": "array"
+          },
+          "rain_in_hr": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 192,
+            "title": "Rain In Hr",
+            "type": "array"
+          },
+          "snow_in_hr": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxItems": 192,
+            "title": "Snow In Hr",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lat",
+          "lon",
+          "start_unix",
+          "wind_mph",
+          "gust_mph",
+          "rain_in_hr",
+          "snow_in_hr"
+        ],
+        "title": "BrowserSeriesIn",
+        "type": "object"
+      },
+      "PlaceIn": {
+        "properties": {
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Lon",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "lat",
+          "lon"
+        ],
+        "title": "PlaceIn",
+        "type": "object"
+      },
+      "TripRequestIn": {
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/PlaceIn"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/PlaceIn"
+          },
+          "departure_local": {
+            "description": "Wall-clock departure time at the origin, without offset (e.g. 2026-12-10T14:00).",
+            "format": "date-time",
+            "title": "Departure Local",
+            "type": "string"
+          },
+          "load_lb": {
+            "description": "Cargo weight in pounds.",
+            "maximum": 80000,
+            "minimum": 0,
+            "title": "Load Lb",
+            "type": "number"
+          },
+          "interval_mi": {
+            "default": 25,
+            "enum": [
+              10,
+              25,
+              50
+            ],
+            "title": "Interval Mi",
+            "type": "integer"
+          },
+          "hours_of_service": {
+            "default": true,
+            "description": "Insert FMCSA rest breaks into ETAs.",
+            "title": "Hours Of Service",
+            "type": "boolean"
+          },
+          "forecasts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrowserForecastsIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Forecasts downloaded by the browser (see /trips/weather-needs)."
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "departure_local",
+          "load_lb"
+        ],
+        "title": "TripRequestIn",
         "type": "object"
       },
       "CheckpointOut": {
@@ -981,6 +1317,14 @@
             "title": "Weather Provider",
             "type": "string"
           },
+          "weather_downloaded_by": {
+            "enum": [
+              "server",
+              "browser"
+            ],
+            "title": "Weather Downloaded By",
+            "type": "string"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -1000,6 +1344,7 @@
           "external_calls",
           "routing_provider",
           "weather_provider",
+          "weather_downloaded_by",
           "warnings",
           "generated_at"
         ],
@@ -1332,82 +1677,6 @@
           "meta"
         ],
         "title": "TripPlanOut",
-        "type": "object"
-      },
-      "PlaceIn": {
-        "properties": {
-          "label": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Label",
-            "type": "string"
-          },
-          "lat": {
-            "maximum": 90,
-            "minimum": -90,
-            "title": "Lat",
-            "type": "number"
-          },
-          "lon": {
-            "maximum": 180,
-            "minimum": -180,
-            "title": "Lon",
-            "type": "number"
-          }
-        },
-        "required": [
-          "label",
-          "lat",
-          "lon"
-        ],
-        "title": "PlaceIn",
-        "type": "object"
-      },
-      "TripRequestIn": {
-        "properties": {
-          "origin": {
-            "$ref": "#/components/schemas/PlaceIn"
-          },
-          "destination": {
-            "$ref": "#/components/schemas/PlaceIn"
-          },
-          "departure_local": {
-            "description": "Wall-clock departure time at the origin, without offset (e.g. 2026-12-10T14:00).",
-            "format": "date-time",
-            "title": "Departure Local",
-            "type": "string"
-          },
-          "load_lb": {
-            "description": "Cargo weight in pounds.",
-            "maximum": 80000,
-            "minimum": 0,
-            "title": "Load Lb",
-            "type": "number"
-          },
-          "interval_mi": {
-            "default": 25,
-            "enum": [
-              10,
-              25,
-              50
-            ],
-            "title": "Interval Mi",
-            "type": "integer"
-          },
-          "hours_of_service": {
-            "default": true,
-            "description": "Insert FMCSA rest breaks into ETAs.",
-            "title": "Hours Of Service",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "origin",
-          "destination",
-          "departure_local",
-          "load_lb"
-        ],
-        "title": "TripRequestIn",
         "type": "object"
       }
     }

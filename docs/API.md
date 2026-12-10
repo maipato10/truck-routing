@@ -35,6 +35,19 @@ matches street addresses. If the city search finds nothing, every kind of place 
 Results are cached for 24 h per normalised query, and requests are throttled at 120/min per IP.
 `502 geocoder_unavailable` is returned if Photon is down.
 
+## `POST /api/trips/weather-needs`
+
+Step 1 of a search when the browser downloads the weather (ADR-024). It takes the same body as `/api/trips/plan`,
+plans the routes, and lists the forecast points and hours. Throttled at 30/min per IP.
+
+```json
+{ "fetch_in_browser": true, "source_url": "https://api.open-meteo.com",
+  "points": [[32.8, -96.8], [33.1, -97.1]], "start_unix": 1765400400, "hours": 125 }
+```
+
+With `fetch_in_browser: false` (fixture weather, an API key, or `WEATHER_FETCH=server`), skip the download and call
+`/api/trips/plan` without `forecasts`: the server downloads the weather itself.
+
 ## `POST /api/trips/plan`
 
 Throttled at 30/min per IP.
@@ -58,6 +71,7 @@ Throttled at 30/min per IP.
 | `load_lb` | Cargo weight, 0–80,000. Routing adds a 35,000 lb tare. |
 | `interval_mi` | `10`, `25` or `50`. Default 25. |
 | `hours_of_service` | Default `true`, which models the FMCSA 30-minute break and 10-hour rest (ADR-011). |
+| `forecasts` | Optional. The browser's download for the points from `/api/trips/weather-needs`: `series` (one per point: `lat`, `lon`, `start_unix`, and hourly `wind_mph`, `gust_mph`, `rain_in_hr` (rain + showers), `snow_in_hr`; at most 1,000 points × 192 hours), plus `requests`, `failed`, `cache_hits` and `elapsed_ms` for the budget report. Without it, the server downloads. Never cached on the server. |
 
 ### Response `200` (abridged, from fixture mode)
 

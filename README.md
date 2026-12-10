@@ -59,8 +59,8 @@ Each app can also run on its own: `cd backend && uv run python manage.py runserv
 
 | What | Command |
 |---|---|
-| Backend: lint, format, types and tests (165, including Hypothesis property tests) | `cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest` |
-| Frontend: lint, types, format and Vitest (40 tests) | `cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test` |
+| Backend: lint, format, types and tests (173, including Hypothesis property tests) | `cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest` |
+| Frontend: lint, types, format and Vitest (46 tests) | `cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test` |
 | End-to-end | `cd frontend && npx playwright install chromium && npm run test:e2e` |
 | Weather-call budget | `cd backend && uv run python manage.py measure_budget` |
 
@@ -81,7 +81,9 @@ Copy `backend/.env.example` and `frontend/.env.example`. Every variable is optio
 | `REDIS_URL` | backend | Shared cache for routes and forecasts across workers. Recommended in production. |
 | `PROVIDER_MODE` | backend | `live` (default) or `fixture` |
 | `WEATHER_PROVIDER` | backend | `open-meteo`, `fixture` or `disabled`. `disabled` simulates a missing weather key, so every checkpoint is Unknown. |
-| `OPEN_METEO_API_KEY` | backend | Optional commercial tier with higher limits |
+| `OPEN_METEO_API_KEY` | backend | Optional commercial tier with higher limits. With a key, the server downloads the weather. |
+| `WEATHER_FETCH` | backend | `browser` (default) or `server`: who downloads free Open-Meteo forecasts (ADR-024) |
+| `NEXT_PUBLIC_PLACE_SEARCH` | frontend | `browser` (default, straight to Photon) or `api` (offline demo and e2e). Build time. |
 | `VALHALLA_URL`, `OSRM_URL`, `PHOTON_URL`, `OPEN_METEO_URL` | backend | Point at self-hosted instances |
 
 ## Deploy
@@ -100,6 +102,10 @@ Everything is on Render's **free plans**, so hosting costs nothing. The catch: a
 without visitors**, and waking it takes up to a minute. The website softens this: it wakes the API as soon as the page
 opens (usually done by the time a place is typed), and if a search still takes long it says the server is starting up.
 For an always-on API, change `plan: free` to `plan: starter` (paid) in `render.yaml` and use `--workers 2`.
+
+**Why the browser downloads the weather.** The free weather and place-search services limit shared cloud addresses,
+such as Render's, so the visitor's browser downloads the forecasts and suggestions itself and the API does the
+planning and scoring (ADR-024). Nothing needs setting up for this.
 
 **2. Website → Vercel** (free Hobby plan)
 
@@ -123,7 +129,7 @@ check at `/api/health`. Set `DJANGO_ENV=production`, `DJANGO_SECRET_KEY`, `DJANG
 |---|---|
 | [User guide (PDF)](documentation/Weather-Aware-Truck-Routing-How-it-works.pdf) | Illustrated, plain-English tour of the app using a Dallas → Seattle trip |
 | [PLAN.md](docs/PLAN.md) | Milestones and the 24 spec ambiguities, each with its resolution |
-| [DECISIONS.md](docs/DECISIONS.md) | ADR-001…023: providers, risk boundaries, load rules, gusts, Unknown, stretch attribution, ranking, caching, state, styling |
+| [DECISIONS.md](docs/DECISIONS.md) | ADR-001…024: providers, risk boundaries, load rules, gusts, Unknown, stretch attribution, ranking, caching, state, styling, browser-side downloads |
 | [ALGORITHMS.md](docs/ALGORITHMS.md) | Every algorithm with its complexity |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request-flow diagram, folder structure, state ownership, map lifecycle |
 | [DESIGN.md](docs/DESIGN.md) | Information hierarchy, the validated risk palette, accessibility |

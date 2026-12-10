@@ -48,6 +48,13 @@ def _from_settings() -> Providers:
     )
 
 
+def weather_in_browser() -> bool:
+    """True when the browser should download the forecasts (ADR-024): free Open-Meteo only, so no
+    secret key is ever sent to a browser, and fixture/test weather stays on the server."""
+    w = providers().weather
+    return settings.WEATHER_FETCH == "browser" and isinstance(w, OpenMeteoWeather) and not w.api_key
+
+
 _override: Providers | None = None
 
 

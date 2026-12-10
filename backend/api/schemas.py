@@ -37,12 +37,50 @@ class TripRequestIn(Schema):
     load_lb: float = Field(..., ge=0, le=80_000, description="Cargo weight in pounds.")
     interval_mi: Literal[10, 25, 50] = 25
     hours_of_service: bool = Field(True, description="Insert FMCSA rest breaks into ETAs.")
+    forecasts: BrowserForecastsIn | None = Field(
+        None, description="Forecasts downloaded by the browser (see /trips/weather-needs)."
+    )
 
     @field_validator("departure_local")
     @classmethod
     def strip_offset(cls, v: datetime) -> datetime:
         # The time is local to the origin by definition; ignore any offset the client sent.
         return v.replace(tzinfo=None, second=0, microsecond=0)
+
+
+MAX_BROWSER_POINTS = 1_000
+MAX_BROWSER_HOURS = 8 * 24
+
+
+class BrowserSeriesIn(Schema):
+    """One location's hourly forecast as the browser downloaded it from Open-Meteo (ADR-024).
+    Units as the server would request them: mph and inches per hour (rain + showers)."""
+
+    lat: float = Field(..., ge=-90, le=90)
+    lon: float = Field(..., ge=-180, le=180)
+    start_unix: int = Field(..., description="UTC time of the first value, on the hour.")
+    wind_mph: list[float | None] = Field(..., max_length=MAX_BROWSER_HOURS)
+    gust_mph: list[float | None] = Field(..., max_length=MAX_BROWSER_HOURS)
+    rain_in_hr: list[float | None] = Field(..., max_length=MAX_BROWSER_HOURS)
+    snow_in_hr: list[float | None] = Field(..., max_length=MAX_BROWSER_HOURS)
+
+
+class BrowserForecastsIn(Schema):
+    series: list[BrowserSeriesIn] = Field(..., max_length=MAX_BROWSER_POINTS)
+    requests: int = Field(0, ge=0, le=1_000, description="Requests the browser made.")
+    failed: int = Field(0, ge=0, le=1_000, description="Of those, how many failed.")
+    cache_hits: int = Field(0, ge=0, le=MAX_BROWSER_POINTS)
+    elapsed_ms: float = Field(0, ge=0, le=600_000)
+
+
+class WeatherNeedsOut(Schema):
+    fetch_in_browser: bool = Field(
+        description="False: skip the download and call /trips/plan without forecasts."
+    )
+    source_url: str = Field(description="Open-Meteo base URL to download from.")
+    points: list[tuple[float, float]] = Field(description="(lat, lon) lattice points.")
+    start_unix: int
+    hours: int
 
 
 class GeocodeQuery(Schema):
@@ -190,6 +228,7 @@ class MetaOut(Schema):
     external_calls: ExternalCallsOut
     routing_provider: str
     weather_provider: str
+    weather_downloaded_by: Literal["server", "browser"]
     warnings: list[str]
     generated_at: datetime
 

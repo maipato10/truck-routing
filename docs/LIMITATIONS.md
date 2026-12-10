@@ -60,3 +60,7 @@ These are known gaps, stated plainly, with what would close each one.
   takes up to a minute to wake. The website pings `/api/health` when it opens, so the API is usually awake by the time a
   place is typed, and a search that runs long says the server is starting up. It runs one gunicorn worker to fit the
   free plan's 512 MB. Fix: the paid Starter plan with two workers.
+- **Weather and place search depend on the user's browser reaching Open-Meteo and Photon (ADR-024).** Free cloud hosts
+  share an address that these free services limit or refuse, so the browser downloads them. A network that blocks those
+  sites (some company networks) shows Unknown weather or no suggestions. Forecasts are no longer shared between users
+  through the server cache. Fix: an Open-Meteo API key (`OPEN_METEO_API_KEY`), which moves the weather back to the server.

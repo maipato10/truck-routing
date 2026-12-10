@@ -55,6 +55,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/trips/weather-needs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trip Weather Needs
+         * @description Step 1 of a search when the browser downloads the weather (ADR-024): plan the routes and
+         *     list the forecast points and hours. Step 2 is /trips/plan with `forecasts`.
+         */
+        post: operations["api_views_trip_weather_needs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trips/plan": {
         parameters: {
             query?: never;
@@ -165,6 +186,121 @@ export interface components {
             code: string;
             /** Message */
             message: string;
+        };
+        /** WeatherNeedsOut */
+        WeatherNeedsOut: {
+            /**
+             * Fetch In Browser
+             * @description False: skip the download and call /trips/plan without forecasts.
+             */
+            fetch_in_browser: boolean;
+            /**
+             * Source Url
+             * @description Open-Meteo base URL to download from.
+             */
+            source_url: string;
+            /**
+             * Points
+             * @description (lat, lon) lattice points.
+             */
+            points: [
+                number,
+                number
+            ][];
+            /** Start Unix */
+            start_unix: number;
+            /** Hours */
+            hours: number;
+        };
+        /** BrowserForecastsIn */
+        BrowserForecastsIn: {
+            /** Series */
+            series: components["schemas"]["BrowserSeriesIn"][];
+            /**
+             * Requests
+             * @description Requests the browser made.
+             * @default 0
+             */
+            requests: number;
+            /**
+             * Failed
+             * @description Of those, how many failed.
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Cache Hits
+             * @default 0
+             */
+            cache_hits: number;
+            /**
+             * Elapsed Ms
+             * @default 0
+             */
+            elapsed_ms: number;
+        };
+        /**
+         * BrowserSeriesIn
+         * @description One location's hourly forecast as the browser downloaded it from Open-Meteo (ADR-024).
+         *     Units as the server would request them: mph and inches per hour (rain + showers).
+         */
+        BrowserSeriesIn: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /**
+             * Start Unix
+             * @description UTC time of the first value, on the hour.
+             */
+            start_unix: number;
+            /** Wind Mph */
+            wind_mph: (number | null)[];
+            /** Gust Mph */
+            gust_mph: (number | null)[];
+            /** Rain In Hr */
+            rain_in_hr: (number | null)[];
+            /** Snow In Hr */
+            snow_in_hr: (number | null)[];
+        };
+        /** PlaceIn */
+        PlaceIn: {
+            /** Label */
+            label: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+        };
+        /** TripRequestIn */
+        TripRequestIn: {
+            origin: components["schemas"]["PlaceIn"];
+            destination: components["schemas"]["PlaceIn"];
+            /**
+             * Departure Local
+             * Format: date-time
+             * @description Wall-clock departure time at the origin, without offset (e.g. 2026-12-10T14:00).
+             */
+            departure_local: string;
+            /**
+             * Load Lb
+             * @description Cargo weight in pounds.
+             */
+            load_lb: number;
+            /**
+             * Interval Mi
+             * @default 25
+             * @enum {integer}
+             */
+            interval_mi: 10 | 25 | 50;
+            /**
+             * Hours Of Service
+             * @description Insert FMCSA rest breaks into ETAs.
+             * @default true
+             */
+            hours_of_service: boolean;
+            /** @description Forecasts downloaded by the browser (see /trips/weather-needs). */
+            forecasts?: components["schemas"]["BrowserForecastsIn"] | null;
         };
         /** CheckpointOut */
         CheckpointOut: {
@@ -366,6 +502,11 @@ export interface components {
             routing_provider: string;
             /** Weather Provider */
             weather_provider: string;
+            /**
+             * Weather Downloaded By
+             * @enum {string}
+             */
+            weather_downloaded_by: "server" | "browser";
             /** Warnings */
             warnings: string[];
             /**
@@ -507,43 +648,6 @@ export interface components {
             heatmap: components["schemas"]["HeatmapOut"];
             meta: components["schemas"]["MetaOut"];
         };
-        /** PlaceIn */
-        PlaceIn: {
-            /** Label */
-            label: string;
-            /** Lat */
-            lat: number;
-            /** Lon */
-            lon: number;
-        };
-        /** TripRequestIn */
-        TripRequestIn: {
-            origin: components["schemas"]["PlaceIn"];
-            destination: components["schemas"]["PlaceIn"];
-            /**
-             * Departure Local
-             * Format: date-time
-             * @description Wall-clock departure time at the origin, without offset (e.g. 2026-12-10T14:00).
-             */
-            departure_local: string;
-            /**
-             * Load Lb
-             * @description Cargo weight in pounds.
-             */
-            load_lb: number;
-            /**
-             * Interval Mi
-             * @default 25
-             * @enum {integer}
-             */
-            interval_mi: 10 | 25 | 50;
-            /**
-             * Hours Of Service
-             * @description Insert FMCSA rest breaks into ETAs.
-             * @default true
-             */
-            hours_of_service: boolean;
-        };
     };
     responses: never;
     parameters: never;
@@ -614,6 +718,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaceOut"][];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    api_views_trip_weather_needs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripRequestIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherNeedsOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Bad Gateway */

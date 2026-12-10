@@ -21,3 +21,6 @@ export type KnownRiskLevel = Exclude<RiskLevel, "unknown">;
 export type RouteStatus = Route["status"];
 export type CriterionKey = Elimination["criterion"];
 export type Condition = keyof Checkpoint["by_condition"];
+export type WeatherNeeds = Schemas["WeatherNeedsOut"];
+export type BrowserForecasts = Schemas["BrowserForecastsIn"];
+export type BrowserSeries = Schemas["BrowserSeriesIn"];

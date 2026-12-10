@@ -61,6 +61,12 @@ sequenceDiagram
     Note over B: slider: store → rAF → setFeatureState only (no network)
 ```
 
+**Where the weather is downloaded (ADR-024).** With free Open-Meteo, the browser downloads the forecasts, because free
+cloud hosts share an address whose allowance other apps use up. The search is then: `POST /api/trips/weather-needs`
+(steps 1–7 above, returning the points and hours), the browser downloads them from Open-Meteo (100 places a request,
+≤ 4 parallel, 30-min browser cache), then `POST /api/trips/plan` with `forecasts`, which skips step 8's download. Place
+suggestions go from the browser to Photon directly. Fixture weather, and Open-Meteo with an API key, stay on the server.
+
 If the request key changes while a request is in flight (a new search, Back/Forward), TanStack Query aborts the fetch.
 The rewrite proxy drops the upstream connection, and the stale response never reaches the UI. The e2e test
 "changing inputs mid-request" covers this.

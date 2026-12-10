@@ -28,7 +28,8 @@ export default defineConfig({
     {
       command: prod ? "npm run build && npx next start -p 3001" : "npx next dev -p 3001",
       url: "http://localhost:3001",
-      env: { BACKEND_URL: API },
+      // The fixture places are only known to the API, so place search goes through it (ADR-024).
+      env: { BACKEND_URL: API, NEXT_PUBLIC_PLACE_SEARCH: "api" },
       reuseExistingServer: !process.env.CI,
       timeout: 240_000,
     },
