@@ -86,12 +86,34 @@ Copy `backend/.env.example` and `frontend/.env.example`. Every variable is optio
 
 ## Deploy
 
-- **Frontend → Vercel.** Import the repo, set **Root Directory** to `frontend` and set `BACKEND_URL` to the API's
-  public URL. The app needs nothing else: there is no CORS, because the browser only talks to its own origin.
-- **Backend → Render.** `render.yaml` is a Blueprint for gunicorn plus Redis. It sets `DJANGO_ALLOWED_HOSTS` to
-  `.onrender.com` and generates the secret.
-- **Backend → any container host.** `backend/Dockerfile` runs collectstatic at build and gunicorn on `$PORT`, with the
-  health check at `/api/health`.
+The app has two parts, deployed separately: the **website on Vercel** and the **Django API on Render** (or any
+container host). The browser only talks to the Vercel site, which forwards `/api/*` to the API, so there is no CORS to
+set up. Deploy the API first, because the website needs its address.
+
+**1. API → Render** (about 5 minutes)
+
+1. Render → **New → Blueprint** → pick this repo. `render.yaml` creates the API and a Redis cache, generates the
+   secret key and sets `DJANGO_ALLOWED_HOSTS=.onrender.com`.
+2. When it is live, open `https://<your-api>.onrender.com/api/health`: it should answer `{"status": "ok"}`.
+
+The Blueprint uses Render's **Starter** plan for the API. Free plans go to sleep after 15 minutes idle, and the first
+search after that waits about a minute while the API wakes up.
+
+**2. Website → Vercel**
+
+1. Vercel → **Add New → Project** → import this repo.
+2. Set **Root Directory** to `frontend`. Vercel then detects Next.js; leave the build settings as they are.
+3. Under **Environment Variables**, add `BACKEND_URL` = `https://<your-api>.onrender.com` for **Production and
+   Preview**.
+4. Deploy. Then plan a trip on the Vercel URL to check the whole chain.
+
+If `BACKEND_URL` is missing, the Vercel build **stops with a message saying exactly that**, instead of deploying a site
+whose searches all fail. `BACKEND_URL` is read when the site is built, so after changing it, **redeploy**. Node 22 or
+later is required (`engines` in `frontend/package.json`); Vercel's default meets it.
+
+**Other hosts for the API:** `backend/Dockerfile` runs collectstatic at build and gunicorn on `$PORT`, with the health
+check at `/api/health`. Set `DJANGO_ENV=production`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and, ideally,
+`REDIS_URL`.
 
 ## Documentation
 
