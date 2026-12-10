@@ -59,3 +59,8 @@
     transition: none !important;
   }
 }
+
+/* An open weather popup sits above the route name tags on the map, so a tag never covers it. */
+.maplibregl-popup {
+  z-index: 2;
+}
