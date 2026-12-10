@@ -26,3 +26,6 @@ next-env.d.ts
 .DS_Store
 .caffeinate.pid
 .vercel
+
+# copied from node_modules at dev/build time
+frontend/public/maplibre-gl-worker.mjs

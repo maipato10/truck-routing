@@ -1,0 +1,45 @@
+{
+  "name": "truck-routing-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/copy-maplibre-worker.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "gen:api": "cd ../backend && uv run python manage.py export_openapi_schema --api api.views.api --output ../contracts/openapi.json --indent 2 && cd ../frontend && openapi-typescript ../contracts/openapi.json -o src/api/schema.gen.ts"
+  },
+  "dependencies": {
+    "@mapbox/polyline": "^1.2.1",
+    "@tanstack/react-query": "^5.108.7",
+    "maplibre-gl": "^6.21.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/mapbox__polyline": "^1.0.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.1",
+    "jsdom": "^29.1.1",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

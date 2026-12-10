@@ -1,0 +1,134 @@
+"use client";
+
+import { memo, useState, type FormEvent } from "react";
+import type { TripRequest } from "@/api/types";
+import { Button } from "@/components/ui/Button";
+import { Field, describedBy, inputClass } from "@/components/ui/Field";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import {
+  INTERVALS,
+  emptyForm,
+  formFromRequest,
+  validateForm,
+  type FormErrors,
+  type TripFormValues,
+} from "@/lib/tripParams";
+import { PlaceInput } from "./PlaceInput";
+import styles from "./planner.module.css";
+
+/**
+ * Form state is local: typing never touches the URL, the query or the map. Only a valid submit
+ * does, through `onSubmit` (which pushes the URL). The parent remounts the form (key) when the
+ * URL trip changes, so Back/Forward refill it.
+ */
+export const TripForm = memo(function TripForm({
+  initial,
+  onSubmit,
+  busy,
+}: {
+  initial: TripRequest | null;
+  onSubmit: (req: TripRequest) => void;
+  busy: boolean;
+}) {
+  const [values, setValues] = useState<TripFormValues>(() => (initial ? formFromRequest(initial) : emptyForm()));
+  const [errors, setErrors] = useState<FormErrors>({});
+  // Bumped on swap so both place inputs remount with the swapped labels.
+  const [swapGeneration, setSwapGeneration] = useState(0);
+  const set = <K extends keyof TripFormValues>(k: K, v: TripFormValues[K]) => {
+    setValues((prev) => ({ ...prev, [k]: v }));
+    setErrors((prev) => ({ ...prev, [k]: undefined }));
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const { errors: errs, request } = validateForm(values);
+    setErrors(errs);
+    if (request) onSubmit(request);
+  };
+
+  const swap = () => {
+    setValues((v) => ({ ...v, origin: v.destination, destination: v.origin }));
+    setSwapGeneration((g) => g + 1);
+  };
+
+  return (
+    <form className={styles.form} onSubmit={submit} noValidate aria-label="Plan a trip">
+      <div className={styles.placeRow}>
+        <Field id="origin" label="Origin" error={errors.origin}>
+          <PlaceInput
+            key={`o-${swapGeneration}`}
+            id="origin"
+            value={values.origin}
+            onChange={(p) => set("origin", p)}
+            error={errors.origin}
+            placeholder="City or address"
+          />
+        </Field>
+        <Button variant="ghost" onClick={swap} aria-label="Swap origin and destination" className={styles.swap}>
+          ⇅
+        </Button>
+        <Field id="destination" label="Destination" error={errors.destination}>
+          <PlaceInput
+            key={`d-${swapGeneration}`}
+            id="destination"
+            value={values.destination}
+            onChange={(p) => set("destination", p)}
+            error={errors.destination}
+            placeholder="City or address"
+          />
+        </Field>
+      </div>
+      <div className={styles.formGrid}>
+        <Field id="departure" label="Departure" hint="Local time at the origin" error={errors.departureLocal}>
+          <input
+            id="departure"
+            type="datetime-local"
+            className={inputClass}
+            value={values.departureLocal}
+            step={900}
+            onChange={(e) => set("departureLocal", e.target.value)}
+            aria-invalid={Boolean(errors.departureLocal)}
+            aria-describedby={describedBy("departure", errors.departureLocal, "Local time at the origin")}
+            required
+          />
+        </Field>
+        <Field id="load" label="Load weight (lb)" hint="Cargo only, 0–80,000" error={errors.loadLb}>
+          <input
+            id="load"
+            inputMode="numeric"
+            className={inputClass}
+            value={values.loadLb}
+            onChange={(e) => set("loadLb", e.target.value)}
+            aria-invalid={Boolean(errors.loadLb)}
+            aria-describedby={describedBy("load", errors.loadLb, "Cargo only, 0–80,000")}
+            required
+          />
+        </Field>
+      </div>
+      <div className={styles.formRow}>
+        <SegmentedControl
+          name="interval"
+          legend="Checkpoint every"
+          options={INTERVALS}
+          value={values.intervalMi}
+          onChange={(v) => set("intervalMi", v)}
+          format={(v) => `${v} mi`}
+        />
+        <label className={styles.checkbox}>
+          <input
+            type="checkbox"
+            checked={values.hoursOfService}
+            onChange={(e) => set("hoursOfService", e.target.checked)}
+          />
+          <span>
+            Include HOS rest breaks
+            <span className={styles.subtle}> (solo driver)</span>
+          </span>
+        </label>
+      </div>
+      <Button type="submit" variant="primary" disabled={busy} className={styles.submit}>
+        {busy ? "Planning…" : "Find safest route"}
+      </Button>
+    </form>
+  );
+});

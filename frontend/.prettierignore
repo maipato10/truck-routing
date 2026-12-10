@@ -1,0 +1,6 @@
+.next
+node_modules
+public
+src/api/schema.gen.ts
+playwright-report
+test-results

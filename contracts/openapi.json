@@ -1,0 +1,1416 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Weather-Aware Truck Routing API",
+    "version": "1.0.0",
+    "description": "Three truck routes, ETA-matched weather risk per checkpoint, a recommendation and a 0–48 h corridor heatmap."
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "api_views_health",
+        "summary": "Health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rules": {
+      "get": {
+        "operationId": "api_views_rules",
+        "summary": "Rules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/geocode": {
+      "get": {
+        "operationId": "api_views_geocode",
+        "summary": "Geocode",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "maxLength": 120,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 5,
+              "maximum": 10,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlaceOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/trips/plan": {
+      "post": {
+        "operationId": "api_views_plan",
+        "summary": "Plan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripPlanOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TripRequestIn"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BandTableOut": {
+        "properties": {
+          "condition": {
+            "$ref": "#/components/schemas/Condition"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "boundaries": {
+            "description": "Lower bounds of Moderate, High, Severe, No Travel.",
+            "items": {
+              "$ref": "#/components/schemas/BoundaryOut"
+            },
+            "title": "Boundaries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "condition",
+          "unit",
+          "boundaries"
+        ],
+        "title": "BandTableOut",
+        "type": "object"
+      },
+      "BoundaryOut": {
+        "properties": {
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "inclusive": {
+            "title": "Inclusive",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "value",
+          "inclusive"
+        ],
+        "title": "BoundaryOut",
+        "type": "object"
+      },
+      "Condition": {
+        "enum": [
+          "wind",
+          "rain",
+          "snow"
+        ],
+        "title": "Condition",
+        "type": "string"
+      },
+      "CriterionOut": {
+        "properties": {
+          "key": {
+            "enum": [
+              "no_travel_miles",
+              "severe_miles",
+              "high_miles",
+              "average_risk",
+              "travel_time",
+              "tie"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "tolerance": {
+            "title": "Tolerance",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "tolerance"
+        ],
+        "title": "CriterionOut",
+        "type": "object"
+      },
+      "LoadRuleOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "wind_min_mph": {
+            "title": "Wind Min Mph",
+            "type": "number"
+          },
+          "wind_max_mph": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Max Mph"
+          },
+          "load_over_lb": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Load Over Lb"
+          },
+          "result": {
+            "enum": [
+              "low",
+              "moderate",
+              "high",
+              "severe",
+              "no_travel"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "wind_min_mph",
+          "wind_max_mph",
+          "load_over_lb",
+          "result"
+        ],
+        "title": "LoadRuleOut",
+        "type": "object"
+      },
+      "RulesOut": {
+        "properties": {
+          "levels": {
+            "items": {
+              "enum": [
+                "low",
+                "moderate",
+                "high",
+                "severe",
+                "no_travel"
+              ],
+              "type": "string"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "tables": {
+            "items": {
+              "$ref": "#/components/schemas/BandTableOut"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "load_rules": {
+            "items": {
+              "$ref": "#/components/schemas/LoadRuleOut"
+            },
+            "title": "Load Rules",
+            "type": "array"
+          },
+          "gust_factor": {
+            "title": "Gust Factor",
+            "type": "number"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionOut"
+            },
+            "title": "Criteria",
+            "type": "array"
+          }
+        },
+        "required": [
+          "levels",
+          "tables",
+          "load_rules",
+          "gust_factor",
+          "criteria"
+        ],
+        "title": "RulesOut",
+        "type": "object"
+      },
+      "GeocodeQuery": {
+        "properties": {
+          "q": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Q",
+            "type": "string"
+          },
+          "limit": {
+            "default": 5,
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "title": "GeocodeQuery",
+        "type": "object"
+      },
+      "PlaceOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "lat",
+          "lon"
+        ],
+        "title": "PlaceOut",
+        "type": "object"
+      },
+      "ErrorOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "CheckpointOut": {
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "distance_mi": {
+            "title": "Distance Mi",
+            "type": "number"
+          },
+          "stretch_mi": {
+            "description": "Road length this checkpoint's risk is applied to.",
+            "title": "Stretch Mi",
+            "type": "number"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "eta_utc": {
+            "format": "date-time",
+            "title": "Eta Utc",
+            "type": "string"
+          },
+          "eta_local": {
+            "description": "ETA with the checkpoint's own UTC offset.",
+            "format": "date-time",
+            "title": "Eta Local",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "low",
+              "moderate",
+              "high",
+              "severe",
+              "no_travel",
+              "unknown"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "at_least": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "moderate",
+                  "high",
+                  "severe",
+                  "no_travel"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When level is unknown: the lowest level the known inputs already imply.",
+            "title": "At Least"
+          },
+          "by_condition": {
+            "$ref": "#/components/schemas/ConditionLevelsOut"
+          },
+          "conditions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConditionsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "load_rule_applied": {
+            "title": "Load Rule Applied",
+            "type": "boolean"
+          },
+          "forecast_status": {
+            "enum": [
+              "ok",
+              "beyond_horizon",
+              "unavailable"
+            ],
+            "title": "Forecast Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "distance_mi",
+          "stretch_mi",
+          "lat",
+          "lon",
+          "eta_utc",
+          "eta_local",
+          "timezone",
+          "level",
+          "at_least",
+          "by_condition",
+          "conditions",
+          "reasons",
+          "load_rule_applied",
+          "forecast_status"
+        ],
+        "title": "CheckpointOut",
+        "type": "object"
+      },
+      "ConditionLevelsOut": {
+        "properties": {
+          "wind": {
+            "enum": [
+              "low",
+              "moderate",
+              "high",
+              "severe",
+              "no_travel",
+              "unknown"
+            ],
+            "title": "Wind",
+            "type": "string"
+          },
+          "rain": {
+            "enum": [
+              "low",
+              "moderate",
+              "high",
+              "severe",
+              "no_travel",
+              "unknown"
+            ],
+            "title": "Rain",
+            "type": "string"
+          },
+          "snow": {
+            "enum": [
+              "low",
+              "moderate",
+              "high",
+              "severe",
+              "no_travel",
+              "unknown"
+            ],
+            "title": "Snow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wind",
+          "rain",
+          "snow"
+        ],
+        "title": "ConditionLevelsOut",
+        "type": "object"
+      },
+      "ConditionsOut": {
+        "properties": {
+          "wind_mph": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Mph"
+          },
+          "gust_mph": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gust Mph"
+          },
+          "effective_wind_mph": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "max(sustained, gust / 1.45): the value the wind thresholds are applied to.",
+            "title": "Effective Wind Mph"
+          },
+          "rain_in_hr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rain In Hr"
+          },
+          "snow_in_hr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snow In Hr"
+          }
+        },
+        "required": [
+          "wind_mph",
+          "gust_mph",
+          "effective_wind_mph",
+          "rain_in_hr",
+          "snow_in_hr"
+        ],
+        "title": "ConditionsOut",
+        "type": "object"
+      },
+      "DepartureSuggestionOut": {
+        "properties": {
+          "delay_hours": {
+            "title": "Delay Hours",
+            "type": "integer"
+          },
+          "departure_utc": {
+            "format": "date-time",
+            "title": "Departure Utc",
+            "type": "string"
+          },
+          "departure_local": {
+            "format": "date-time",
+            "title": "Departure Local",
+            "type": "string"
+          },
+          "route_id": {
+            "title": "Route Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RouteStatus"
+          },
+          "miles": {
+            "$ref": "#/components/schemas/MilesByLevelOut"
+          }
+        },
+        "required": [
+          "delay_hours",
+          "departure_utc",
+          "departure_local",
+          "route_id",
+          "status",
+          "miles"
+        ],
+        "title": "DepartureSuggestionOut",
+        "type": "object"
+      },
+      "EliminationOut": {
+        "properties": {
+          "route_id": {
+            "title": "Route Id",
+            "type": "string"
+          },
+          "criterion": {
+            "enum": [
+              "no_travel_miles",
+              "severe_miles",
+              "high_miles",
+              "average_risk",
+              "travel_time",
+              "tie"
+            ],
+            "title": "Criterion",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "best_value": {
+            "title": "Best Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "route_id",
+          "criterion",
+          "value",
+          "best_value"
+        ],
+        "title": "EliminationOut",
+        "type": "object"
+      },
+      "ExternalCallsOut": {
+        "properties": {
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "by_provider": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Provider",
+            "type": "object"
+          },
+          "weather_locations_requested": {
+            "title": "Weather Locations Requested",
+            "type": "integer"
+          },
+          "weather_points_before_dedup": {
+            "title": "Weather Points Before Dedup",
+            "type": "integer"
+          },
+          "weather_points_after_dedup": {
+            "title": "Weather Points After Dedup",
+            "type": "integer"
+          },
+          "weather_cache_hits": {
+            "title": "Weather Cache Hits",
+            "type": "integer"
+          },
+          "routes_from_cache": {
+            "title": "Routes From Cache",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "total",
+          "failed",
+          "by_provider",
+          "weather_locations_requested",
+          "weather_points_before_dedup",
+          "weather_points_after_dedup",
+          "weather_cache_hits",
+          "routes_from_cache"
+        ],
+        "title": "ExternalCallsOut",
+        "type": "object"
+      },
+      "HeatmapOut": {
+        "description": "Cell centres plus [cell][hour] matrices for hours 0..48 after start_utc.\n\nThe whole 0–48 h dataset is sent at once, so the slider never touches the network.\nLevels: 0 Low … 4 No Travel, null Unknown.",
+        "properties": {
+          "start_utc": {
+            "format": "date-time",
+            "title": "Start Utc",
+            "type": "string"
+          },
+          "hours": {
+            "title": "Hours",
+            "type": "integer"
+          },
+          "cell_deg": {
+            "title": "Cell Deg",
+            "type": "number"
+          },
+          "cells": {
+            "description": "[lat, lon] centres",
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "combined": {
+            "description": "All conditions + load rules.",
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Combined",
+            "type": "array"
+          },
+          "wind": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Wind",
+            "type": "array"
+          },
+          "rain": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Rain",
+            "type": "array"
+          },
+          "snow": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Snow",
+            "type": "array"
+          },
+          "wind_mph": {
+            "description": "Effective wind (see ConditionsOut).",
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Wind Mph",
+            "type": "array"
+          },
+          "rain_in_hr": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Rain In Hr",
+            "type": "array"
+          },
+          "snow_in_hr": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Snow In Hr",
+            "type": "array"
+          }
+        },
+        "required": [
+          "start_utc",
+          "hours",
+          "cell_deg",
+          "cells",
+          "combined",
+          "wind",
+          "rain",
+          "snow",
+          "wind_mph",
+          "rain_in_hr",
+          "snow_in_hr"
+        ],
+        "title": "HeatmapOut",
+        "type": "object"
+      },
+      "MetaOut": {
+        "properties": {
+          "timings_ms": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Timings Ms",
+            "type": "object"
+          },
+          "weather_lattice_deg": {
+            "description": "Checkpoint forecasts are read at the nearest point of this lattice.",
+            "title": "Weather Lattice Deg",
+            "type": "number"
+          },
+          "external_calls": {
+            "$ref": "#/components/schemas/ExternalCallsOut"
+          },
+          "routing_provider": {
+            "title": "Routing Provider",
+            "type": "string"
+          },
+          "weather_provider": {
+            "title": "Weather Provider",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timings_ms",
+          "weather_lattice_deg",
+          "external_calls",
+          "routing_provider",
+          "weather_provider",
+          "warnings",
+          "generated_at"
+        ],
+        "title": "MetaOut",
+        "type": "object"
+      },
+      "MilesByLevelOut": {
+        "properties": {
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "moderate": {
+            "title": "Moderate",
+            "type": "number"
+          },
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "severe": {
+            "title": "Severe",
+            "type": "number"
+          },
+          "no_travel": {
+            "title": "No Travel",
+            "type": "number"
+          },
+          "unknown": {
+            "title": "Unknown",
+            "type": "number"
+          }
+        },
+        "required": [
+          "low",
+          "moderate",
+          "high",
+          "severe",
+          "no_travel",
+          "unknown"
+        ],
+        "title": "MilesByLevelOut",
+        "type": "object"
+      },
+      "RecommendationOut": {
+        "properties": {
+          "route_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when no route could be assessed.",
+            "title": "Route Id"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_travel_miles",
+                  "severe_miles",
+                  "high_miles",
+                  "average_risk",
+                  "travel_time",
+                  "tie"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "status": {
+            "enum": [
+              "clear",
+              "caution",
+              "unsafe",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "all_unsafe": {
+            "title": "All Unsafe",
+            "type": "boolean"
+          },
+          "eliminations": {
+            "items": {
+              "$ref": "#/components/schemas/EliminationOut"
+            },
+            "title": "Eliminations",
+            "type": "array"
+          },
+          "departure_suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepartureSuggestionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "searched_delay_hours": {
+            "title": "Searched Delay Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "route_id",
+          "decided_by",
+          "status",
+          "all_unsafe",
+          "eliminations",
+          "departure_suggestion",
+          "searched_delay_hours"
+        ],
+        "title": "RecommendationOut",
+        "type": "object"
+      },
+      "RouteOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "geometry": {
+            "description": "Encoded polyline (precision 5), simplified for display.",
+            "title": "Geometry",
+            "type": "string"
+          },
+          "bbox": {
+            "description": "[west, south, east, north]",
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Bbox",
+            "type": "array"
+          },
+          "distance_mi": {
+            "title": "Distance Mi",
+            "type": "number"
+          },
+          "driving_s": {
+            "title": "Driving S",
+            "type": "number"
+          },
+          "duration_s": {
+            "description": "Door-to-door time including rest breaks.",
+            "title": "Duration S",
+            "type": "number"
+          },
+          "rest_stops": {
+            "title": "Rest Stops",
+            "type": "integer"
+          },
+          "arrival_utc": {
+            "format": "date-time",
+            "title": "Arrival Utc",
+            "type": "string"
+          },
+          "arrival_local": {
+            "format": "date-time",
+            "title": "Arrival Local",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RouteStatus"
+          },
+          "miles": {
+            "$ref": "#/components/schemas/MilesByLevelOut"
+          },
+          "average_risk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mile-weighted 0–4 over known miles.",
+            "title": "Average Risk"
+          },
+          "ranking_average_risk": {
+            "description": "As used for ranking (Unknown = High).",
+            "title": "Ranking Average Risk",
+            "type": "number"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "checkpoints": {
+            "items": {
+              "$ref": "#/components/schemas/CheckpointOut"
+            },
+            "title": "Checkpoints",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "provider",
+          "geometry",
+          "bbox",
+          "distance_mi",
+          "driving_s",
+          "duration_s",
+          "rest_stops",
+          "arrival_utc",
+          "arrival_local",
+          "status",
+          "miles",
+          "average_risk",
+          "ranking_average_risk",
+          "rank",
+          "checkpoints",
+          "warnings"
+        ],
+        "title": "RouteOut",
+        "type": "object"
+      },
+      "RouteStatus": {
+        "enum": [
+          "clear",
+          "caution",
+          "unsafe"
+        ],
+        "title": "RouteStatus",
+        "type": "string"
+      },
+      "TripPlanOut": {
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/PlaceOut"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/PlaceOut"
+          },
+          "origin_timezone": {
+            "title": "Origin Timezone",
+            "type": "string"
+          },
+          "departure_utc": {
+            "format": "date-time",
+            "title": "Departure Utc",
+            "type": "string"
+          },
+          "departure_local": {
+            "format": "date-time",
+            "title": "Departure Local",
+            "type": "string"
+          },
+          "load_lb": {
+            "title": "Load Lb",
+            "type": "number"
+          },
+          "interval_mi": {
+            "title": "Interval Mi",
+            "type": "integer"
+          },
+          "hours_of_service": {
+            "title": "Hours Of Service",
+            "type": "boolean"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteOut"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/RecommendationOut"
+          },
+          "heatmap": {
+            "$ref": "#/components/schemas/HeatmapOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/MetaOut"
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "origin_timezone",
+          "departure_utc",
+          "departure_local",
+          "load_lb",
+          "interval_mi",
+          "hours_of_service",
+          "routes",
+          "recommendation",
+          "heatmap",
+          "meta"
+        ],
+        "title": "TripPlanOut",
+        "type": "object"
+      },
+      "PlaceIn": {
+        "properties": {
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Lon",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "lat",
+          "lon"
+        ],
+        "title": "PlaceIn",
+        "type": "object"
+      },
+      "TripRequestIn": {
+        "properties": {
+          "origin": {
+            "$ref": "#/components/schemas/PlaceIn"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/PlaceIn"
+          },
+          "departure_local": {
+            "description": "Wall-clock departure time at the origin, without offset (e.g. 2026-12-10T14:00).",
+            "format": "date-time",
+            "title": "Departure Local",
+            "type": "string"
+          },
+          "load_lb": {
+            "description": "Cargo weight in pounds.",
+            "maximum": 80000,
+            "minimum": 0,
+            "title": "Load Lb",
+            "type": "number"
+          },
+          "interval_mi": {
+            "default": 25,
+            "enum": [
+              10,
+              25,
+              50
+            ],
+            "title": "Interval Mi",
+            "type": "integer"
+          },
+          "hours_of_service": {
+            "default": true,
+            "description": "Insert FMCSA rest breaks into ETAs.",
+            "title": "Hours Of Service",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "departure_local",
+          "load_lb"
+        ],
+        "title": "TripRequestIn",
+        "type": "object"
+      }
+    }
+  },
+  "servers": []
+}
