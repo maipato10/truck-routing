@@ -1,5 +1,7 @@
 # Weather-Aware Truck Routing
 
+**Live app:** https://frontend-six-lemon-55.vercel.app
+
 Enter an origin, a destination, a departure time and a load weight. The app returns:
 
 - **three distinct truck routes**;
