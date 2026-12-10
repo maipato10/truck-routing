@@ -2,9 +2,18 @@
 .layout {
   display: grid;
   grid-template-columns: minmax(360px, 440px) 1fr;
+  /* One row exactly the screen height below the header. minmax(0, …) lets the row shrink below its
+     content, so the side panel scrolls inside itself instead of stretching the whole page (which
+     left blank background under the map when scrolled). */
+  grid-template-rows: minmax(0, 1fr);
   height: calc(100dvh - 52px);
 }
 .panel {
+  /* Anchors absolutely positioned helpers (the visually hidden radio inputs in route cards) to the
+     scrolling panel. Without it they were placed relative to the page, below the screen, and made
+     the whole page taller than the window. */
+  position: relative;
+  min-height: 0;
   overflow-y: auto;
   border-right: 1px solid var(--border);
   background: var(--surface-0);
@@ -350,6 +359,28 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.heatActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.collapse {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-1);
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.heatBody {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.heatBody[hidden] {
+  display: none;
 }
 .heatTitle {
   margin: 0;

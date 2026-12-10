@@ -19,6 +19,7 @@ maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs"); // see scripts/copy-maplibre
 
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? "https://tiles.openfreemap.org/styles/positron";
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+const TAG_OFFSET_Y_INITIAL = -6;
 
 /**
  * The map is created ONCE per mount. Plan changes swap source data; UI-store changes (slider hour,
@@ -117,11 +118,33 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
       return {
         id: r.id,
         el,
-        marker: new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -6] })
+        marker: new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, TAG_OFFSET_Y_INITIAL] })
           .setLngLat(anchors[i] ?? [r.checkpoints[0].lon, r.checkpoints[0].lat])
           .addTo(map),
       };
     });
+    // Tags of routes that run close together can land on top of each other: stack overlapping ones
+    // upwards, one tag height apart. Re-run after each zoom, since overlap depends on the scale.
+    const TAG_OFFSET_Y = TAG_OFFSET_Y_INITIAL;
+    const spreadTags = () => {
+      for (const tag of routeTags) tag.marker.setOffset([0, TAG_OFFSET_Y]);
+      const placed: DOMRect[] = [];
+      for (const tag of routeTags) {
+        let rect = tag.el.getBoundingClientRect();
+        let shift = 0;
+        const hits = (r: DOMRect) =>
+          placed.some((p) => r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top);
+        while (hits(rect) && shift < 200) {
+          shift += rect.height + 4;
+          rect = new DOMRect(rect.x, rect.y - rect.height - 4, rect.width, rect.height);
+        }
+        if (shift) tag.marker.setOffset([0, TAG_OFFSET_Y - shift]);
+        placed.push(rect);
+      }
+    };
+    const spreadFrame = requestAnimationFrame(spreadTags);
+    map.on("zoomend", spreadTags);
+
     const endpointTag = (text: string, lon: number, lat: number) => {
       const el = document.createElement("div");
       el.className = styles.endpointTag;
@@ -273,6 +296,8 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
       unsubscribe();
       if (frame) cancelAnimationFrame(frame);
       popup.remove();
+      cancelAnimationFrame(spreadFrame);
+      map.off("zoomend", spreadTags);
       for (const tag of routeTags) tag.marker.remove();
       for (const m of endpoints) m.remove();
       map.off("click", "checkpoints-circle", onCheckpointClick);
