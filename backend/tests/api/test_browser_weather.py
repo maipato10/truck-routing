@@ -141,3 +141,27 @@ def test_oversized_upload_is_rejected(client: Client) -> None:
     with use_providers(providers(ConstantWeather())):
         status, _ = post(client, body(forecasts={"series": [{**point, **too_long}]}))
     assert status == 422
+
+
+def test_one_search_prepares_the_trip_once(client: Client, monkeypatch: pytest.MonkeyPatch) -> None:
+    # /weather-needs then /plan is one search: routes, checkpoints and corridor are built once.
+    import services.trip_planner as tp
+
+    calls = 0
+    real = tp._prepare
+
+    def counting(req: tp.TripRequest) -> tp._Prepared:
+        nonlocal calls
+        calls += 1
+        return real(req)
+
+    monkeypatch.setattr(tp, "_prepare", counting)
+    none: dict[str, Any] = {"series": []}
+    with use_providers(providers(OpenMeteoWeather("https://api.open-meteo.com"))):
+        needs(client, body())
+        status, data = post(client, body(forecasts=none))
+        assert status == 200
+        assert calls == 1
+        assert data["meta"]["external_calls"]["routes_from_cache"] is True
+        post(client, body(load_lb=45_000, forecasts=none))  # a different trip is prepared again
+    assert calls == 2

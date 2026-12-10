@@ -339,7 +339,9 @@ Place suggestions go straight to Photon from the browser (`src/api/photon.ts` mi
   `NEXT_PUBLIC_PLACE_SEARCH=api` keeps place search on the API for them.
 
 **Consequences.**
-- A search is two API calls instead of one. The second reuses the cached routes, so it adds little.
+- A search is two API calls instead of one. Measured on the free server, preparing the trip (routes from cache,
+  checkpoints, corridor) took about 3.6 s per call, so the first version did it twice. The server now keeps each
+  prepared trip in memory for 5 minutes, and the second call reuses it (`_prepare_reused`, tested).
 - Forecasts are no longer shared between users through Redis. Each browser keeps its own for 30 minutes.
 - `WEATHER_FETCH=server` restores the old flow on a host with its own address. `meta.weather_downloaded_by` and
   "Where this data comes from" say which one ran.

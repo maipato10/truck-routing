@@ -64,3 +64,9 @@ These are known gaps, stated plainly, with what would close each one.
   share an address that these free services limit or refuse, so the browser downloads them. A network that blocks those
   sites (some company networks) shows Unknown weather or no suggestions. Forecasts are no longer shared between users
   through the server cache. Fix: an Open-Meteo API key (`OPEN_METEO_API_KEY`), which moves the weather back to the server.
+- **Each internet address has its own Open-Meteo allowance, and long searches use it fast.** The free tier counts
+  one call per weather point: about 600 a minute, 5,000 an hour and 10,000 a day. Los Angeles → New York needs about
+  356 points, so one address can run about one long search a minute, 14 an hour and 28 a day; short trips cost far
+  less, and a repeat within 30 minutes costs nothing (browser cache). Past the limit, the weather shows as Unknown and
+  no route is recommended. This happened during testing on 2026-12-11 ("Daily API request limit exceeded"). Fix: an
+  Open-Meteo API key.

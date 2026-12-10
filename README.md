@@ -61,7 +61,7 @@ Each app can also run on its own: `cd backend && uv run python manage.py runserv
 
 | What | Command |
 |---|---|
-| Backend: lint, format, types and tests (173, including Hypothesis property tests) | `cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest` |
+| Backend: lint, format, types and tests (175, including Hypothesis property tests) | `cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest` |
 | Frontend: lint, types, format and Vitest (46 tests) | `cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test` |
 | End-to-end | `cd frontend && npx playwright install chromium && npm run test:e2e` |
 | Weather-call budget | `cd backend && uv run python manage.py measure_budget` |

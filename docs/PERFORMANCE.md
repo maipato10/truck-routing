@@ -106,3 +106,31 @@ A false positive is worth noting. The first version of the script used Playwrigh
 `ElementHandle`. Each handle pinned a whole detached results tree, growing by about 1,500 nodes per round. A heap
 snapshot's retainer path (`(Global handles) / DevTools console → route card → …`) showed that the test harness held
 those nodes, not the app. Locators, which hold no handle, show the flat profile above.
+
+## 6. Live site on free hosting (Render + Vercel, browser downloads the weather)
+
+Measured on 2026-12-11 against https://frontend-six-lemon-55.vercel.app with Playwright (headless Chromium, home
+connection), running the rubric's manual test script. The server is Render's free plan: one worker and a small CPU
+share, so it is slower than the laptop numbers above.
+
+| Test | Result |
+|---|---|
+| Server asleep → awake | First request up to about a minute after 15 min idle; 0.45 s once awake. |
+| 1. Dallas → Waco, 10 mi | 11, 12 and 13 checkpoints on routes A, B and C; every gap exactly 10 mi; the last one sits on the destination (4.6, 2.4 and 5.1 mi after the one before). |
+| 2. Los Angeles → New York, 50 mi, first search | 43 s on screen (routes computed for the first time); 3 API calls, 4 Open-Meteo requests for 356 points, 0 failures. |
+| 2. Same search after a page reload | 15.6 s on screen. Server: 5.0 s per plan call, of which 3.6 s preparing the trip, 0.7 s scoring; browser download 0.6 s. |
+| 4. Slider, 96 steps | 0 network requests; median frame 16.7 ms, 95th percentile 16.8 ms (60 fps). |
+| 5. Change an option mid-search, then away and back 10 times | The search in flight was cancelled; going back reused the result (3 trip API calls in total). Heap 26 MB before and after, 1 map canvas. The only console errors were Open-Meteo refusing this address (see below). |
+| 6. Browser cannot reach Open-Meteo | HTTP 200 with every checkpoint Unknown (none Low), "No recommendation: weather data could not be retrieved", and "The weather could not be loaded for 140 of 140 places…". |
+| 3. 45,000 lb in wind | Not measurable live that day: after the tests above, Open-Meteo answered "Daily API request limit exceeded" for this address, so all weather was Unknown. The load rules are covered by the table-driven tests in `tests/domain/test_risk.py`. |
+
+**Where the time went (before):** one search is two server calls (ADR-024), and each prepared the trip again: about
+3.6 s twice. **Change:** the second call now reuses the first one's preparation (5-minute in-memory reuse, tested in
+`test_one_search_prepares_the_trip_once`). Expected saving about 3.6 s a search; re-measure after the deploy.
+
+**Cache benefit in the browser:** forecasts are kept for 30 minutes per point. Changing the rest-break option or the
+departure keeps the same points, so a re-plan downloads nothing; a full page reload starts empty.
+
+**Open-Meteo budget per address:** each weather point counts as one call. Today's testing (dozens of searches, mostly
+long trips) used up the 10,000-a-day allowance of this connection. See LIMITATIONS.md.
+

@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import time
-from dataclasses import dataclass, field
+from collections import OrderedDict
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from typing import Literal
@@ -335,6 +337,48 @@ def _prepare(req: TripRequest) -> _Prepared:
     return _Prepared(route_set, sampled, lattice, corridor, keys, departure_utc, origin_tz)
 
 
+# One search makes two calls (ADR-024): /weather-needs, then /plan with the browser's forecasts. Both
+# need the same routes, checkpoints and corridor; on a small free server preparing them takes seconds.
+# The second call reuses the first one's work for a few minutes, in this process only.
+PREPARED_TTL_S = 300
+PREPARED_MAX = 8
+_prepared: OrderedDict[tuple[object, ...], tuple[float, _Prepared]] = OrderedDict()
+_prepared_lock = threading.Lock()
+
+
+def _prepared_key(req: TripRequest) -> tuple[object, ...]:
+    # Everything _prepare reads; labels and hours_of_service do not change it.
+    return (
+        id(providers()),
+        req.origin,
+        req.destination,
+        req.departure_local,
+        req.load_lb,
+        req.interval_mi,
+    )
+
+
+def _prepare_reused(req: TripRequest) -> _Prepared:
+    key, now = _prepared_key(req), time.monotonic()
+    with _prepared_lock:
+        hit = _prepared.get(key)
+        if hit and now - hit[0] < PREPARED_TTL_S:
+            _prepared.move_to_end(key)
+            # The routes were not fetched for this call.
+            return replace(hit[1], route_set=replace(hit[1].route_set, from_cache=True))
+    prep = _prepare(req)
+    with _prepared_lock:
+        _prepared[key] = (now, prep)
+        while len(_prepared) > PREPARED_MAX:
+            _prepared.popitem(last=False)
+    return prep
+
+
+def clear_prepared() -> None:
+    with _prepared_lock:
+        _prepared.clear()
+
+
 @dataclass(frozen=True)
 class WeatherNeeds:
     """What the browser must download when it fetches the weather itself (ADR-024)."""
@@ -346,7 +390,7 @@ class WeatherNeeds:
 
 def weather_needs(req: TripRequest) -> WeatherNeeds:
     """The hours cover departure − 1 h to the latest arrival + the 48 h delay search + 2 h."""
-    prep = _prepare(req)
+    prep = _prepare_reused(req)
     latest = max(
         eta_mod.eta(
             prep.departure_utc,
@@ -364,7 +408,7 @@ def weather_needs(req: TripRequest) -> WeatherNeeds:
 def plan_trip(req: TripRequest, log: CallLog, supplied: ForecastBatch | None = None) -> TripPlan:
     """`supplied`: forecasts the browser downloaded (ADR-024). Without it, the server fetches."""
     t0 = time.perf_counter()
-    prep = _prepare(req)
+    prep = _prepare_reused(req)
     route_set, sampled, lattice, corridor = (
         prep.route_set,
         prep.sampled,

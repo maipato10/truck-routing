@@ -145,7 +145,13 @@ def test_gusts_raise_effective_wind() -> None:
     assert c.effective_wind_mph == pytest.approx(70 / GUST_FACTOR)
     a = assess(c, 10_000)
     assert a.level is S
-    assert any("Gusts 70" in r for r in a.reasons)
+    assert "Gusts 70 mph (counted as 48 mph steady wind) → Severe" in a.reasons
+
+
+def test_sustained_wind_reason_is_plain() -> None:
+    # No strong gusts: the reason names the steady wind only.
+    a = assess(calm(wind_mph=30, gust_mph=35), 10_000)
+    assert "Wind 30 mph → Moderate" in a.reasons
 
 
 def test_gust_below_sustained_equivalent_is_ignored() -> None:
