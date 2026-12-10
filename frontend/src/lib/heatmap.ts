@@ -4,7 +4,7 @@ export const HEATMAP_LAYERS = ["combined", "wind", "rain", "snow"] as const;
 export type HeatmapLayer = (typeof HEATMAP_LAYERS)[number];
 
 export const HEATMAP_LAYER_LABELS: Record<HeatmapLayer, string> = {
-  combined: "Combined risk (incl. load rules)",
+  combined: "All weather",
   wind: "Wind",
   rain: "Rain",
   snow: "Snow",
@@ -46,13 +46,17 @@ export function levelsAt(hm: Heatmap, layer: HeatmapLayer, hour: number, out?: I
   return result;
 }
 
-/** Count of cells per level at an hour, for the legend ("12 cells Severe"). */
-export function levelCounts(levels: Int8Array): number[] {
-  const counts = [0, 0, 0, 0, 0, 0]; // 0..4 + unknown at index 5
-  for (const v of levels) counts[v < 0 ? 5 : v] += 1;
-  return counts;
-}
-
 export function hourTimestamp(hm: Heatmap, hour: number): number {
   return new Date(hm.start_utc).getTime() + hour * 3_600_000;
+}
+
+/**
+ * Cell lookup by position. Cell centres sit at multiples of `cell_deg` (backend corridor.py), so a
+ * point belongs to the cell keyed by its rounded lat/lon multiples. Build once per plan.
+ */
+export function cellLocator(hm: Heatmap): (lon: number, lat: number) => number | null {
+  const index = new Map<string, number>();
+  const key = (lat: number, lon: number) => `${Math.round(lat / hm.cell_deg)},${Math.round(lon / hm.cell_deg)}`;
+  hm.cells.forEach(([lat, lon], i) => index.set(key(lat, lon), i));
+  return (lon, lat) => index.get(key(lat, lon)) ?? null;
 }

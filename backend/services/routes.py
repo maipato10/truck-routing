@@ -37,7 +37,7 @@ DISTINCT_BELOW = 0.80
 MAX_DETOUR = 1.6
 VIA_OFFSETS = (0.15, -0.15, 0.30, -0.30)
 ROUTE_CACHE_TTL_S = 6 * 3600
-_CACHE_VERSION = "v1"
+_CACHE_VERSION = "v2"  # bump when cached RouteSet contents (e.g. note wording) change
 
 
 @dataclass

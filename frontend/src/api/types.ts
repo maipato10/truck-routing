@@ -20,3 +20,4 @@ export type RiskLevel = Checkpoint["level"];
 export type KnownRiskLevel = Exclude<RiskLevel, "unknown">;
 export type RouteStatus = Route["status"];
 export type CriterionKey = Elimination["criterion"];
+export type Condition = keyof Checkpoint["by_condition"];

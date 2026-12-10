@@ -14,8 +14,16 @@ A dispatcher or driver deciding **which road to take and whether to leave now**.
    Clicking a marker opens a popup with the ETA, local time, the weather values and the rule that fired.
 4. **The detail:** the checkpoint table for the selected route, collapsed by default. A "Show" button pans the map to
    the checkpoint.
-5. **The forecast:** the heatmap panel over the map, with a 0–48 h slider, a layer switch (Combined, Wind, Rain, Snow),
-   counts of cells by level, and truck position markers showing where each route's truck is at the slider hour.
+5. **The forecast:** the "Weather along the trip" panel over the map. It is written for drivers and answers one
+   question: *"If I drag to this time, where is each truck and what is the weather there?"*
+   - The slider label reads "15 hours after leaving · Fri 7:00 AM".
+   - One line per truck: "**A** Mile 583 · Clear", or "Moderate wind (heavy load)", or "Do not travel: snow". The
+     weather comes from the ETA-matched checkpoint the truck is passing, so it agrees with the cards and the table.
+   - The map's squares forecast a whole area, which can be up to about 70 miles across. If the square around a truck is
+     worse than its road point, the line adds "· moderate weather nearby", so the panel never says "Clear" while the
+     truck sits on a coloured square.
+   - "Colour the map by: All weather / Wind / Rain / Snow", a legend, and one plain sentence on what the squares mean.
+     Jargon such as "1° cells" or "counts per level" was removed after user feedback.
 
 On screens narrower than 860 px the order becomes form → decision → map → comparison and details, so the answer sits
 directly under the button that produced it.

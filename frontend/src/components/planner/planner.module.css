@@ -372,6 +372,41 @@
   height: 28px;
   accent-color: var(--accent);
 }
+.truckList {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px;
+  display: grid;
+  gap: 4px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.truckRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.truckId {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #0b1d3a;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  flex: none;
+}
+.truckMile {
+  min-width: 8ch;
+  color: var(--text-secondary);
+}
+.truckWeather {
+  font-weight: 600;
+}
 .heatHint {
   margin: 0;
   font-size: 12px;

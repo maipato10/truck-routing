@@ -28,7 +28,7 @@ export function checkpointPopup(route: Route, c: Checkpoint): HTMLElement {
     el("strong", `Route ${route.id} · mile ${c.distance_mi.toFixed(0)}`),
   );
   root.append(head);
-  root.append(el("div", `ETA ${formatTime(c.eta_local, c.timezone)}`));
+  root.append(el("div", `Truck gets here: ${formatTime(c.eta_local, c.timezone)}`));
   const cond = c.conditions;
   root.append(
     el(
@@ -39,11 +39,16 @@ export function checkpointPopup(route: Route, c: Checkpoint): HTMLElement {
       { color: "#374151" },
     ),
   );
-  const reasons = c.reasons.length ? c.reasons : ["All conditions Low"];
+  const reasons = c.reasons.length ? c.reasons : ["No weather problems"];
   const list = el("ul", undefined, { margin: "4px 0 0", paddingLeft: "16px" });
   for (const reason of reasons) list.append(el("li", reason));
   root.append(list);
-  root.append(el("div", `Applies to ${c.stretch_mi.toFixed(1)} mi of road`, { color: "#6b7280", marginTop: "4px" }));
+  root.append(
+    el("div", `Covers ${c.stretch_mi.toFixed(0)} miles of road around this point`, {
+      color: "#6b7280",
+      marginTop: "4px",
+    }),
+  );
   return root;
 }
 

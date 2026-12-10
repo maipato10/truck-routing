@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plan } from "@/test/fixtures";
-import { heatmapCells, hourTimestamp, levelCounts, levelsAt } from "./heatmap";
+import { cellLocator, heatmapCells, hourTimestamp, levelsAt } from "./heatmap";
 
 const hm = plan().heatmap;
 
@@ -25,8 +25,18 @@ describe("heatmap", () => {
     expect(levelsAt(hm, "wind", 1, buf)).toBe(buf);
   });
 
-  it("counts cells per level", () => {
-    expect(levelCounts(levelsAt(hm, "combined", 0))).toEqual([1, 0, 0, 0, 0, 1]);
+  it("finds the cell that contains a position", () => {
+    const at = cellLocator({
+      ...hm,
+      cell_deg: 0.5,
+      cells: [
+        [40, -100],
+        [40, -99.5],
+      ],
+    });
+    expect(at(-99.6, 40.2)).toBe(1);
+    expect(at(-100.2, 39.8)).toBe(0);
+    expect(at(-90, 30)).toBeNull();
   });
 
   it("maps slider hour to an absolute time", () => {
