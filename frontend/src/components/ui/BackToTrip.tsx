@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { lastTripHref } from "@/lib/lastTrip";
-import styles from "./ui.module.css";
 
 const noSubscription = () => () => {};
 
@@ -12,7 +11,10 @@ export function BackToTrip() {
   // sessionStorage only exists in the browser: the server render links to the empty planner.
   const href = useSyncExternalStore(noSubscription, lastTripHref, () => "/");
   return (
-    <Link href={href} className={styles.backLink}>
+    <Link
+      href={href}
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 font-bold text-accent-ink no-underline hover:brightness-110"
+    >
       ← {href === "/" ? "Back to the planner" : "Back to your trip"}
     </Link>
   );

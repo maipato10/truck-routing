@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The floating "N" dev badge sat over the panel and looked like part of the app.
   devIndicators: false,
+  // Tailwind CSS 4 through its Turbopack loader (the setup this Next.js version documents).
+  turbopack: {
+    rules: {
+      "*.css": { loaders: ["@tailwindcss/turbopack"] },
+    },
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${backend}/api/:path*` }];
   },

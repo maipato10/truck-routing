@@ -1,4 +1,4 @@
-import styles from "./ui.module.css";
+import { labelClass } from "./Field";
 
 /** Native radio group styled as segments: arrow-key navigation comes for free. */
 export function SegmentedControl<T extends string | number>({
@@ -17,21 +17,22 @@ export function SegmentedControl<T extends string | number>({
   format?: (v: T) => string;
 }) {
   return (
-    <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-      <legend className={styles.label} style={{ marginBottom: 4 }}>
-        {legend}
-      </legend>
-      <div className={styles.segmented}>
+    <fieldset className="m-0 min-w-0 border-0 p-0">
+      <legend className={`${labelClass} mb-1`}>{legend}</legend>
+      <div className="inline-flex overflow-hidden rounded-lg border border-line bg-surface-1">
         {options.map((opt) => (
-          <label key={String(opt)}>
+          <label key={String(opt)} className="relative">
             <input
               type="radio"
               name={name}
               value={String(opt)}
               checked={opt === value}
               onChange={() => onChange(opt)}
+              className="peer absolute inset-0 cursor-pointer opacity-0"
             />
-            <span className={styles.segment}>{format(opt)}</span>
+            <span className="inline-block min-w-11 cursor-pointer px-2.5 py-2 text-center text-sm font-semibold peer-checked:bg-accent peer-checked:text-accent-ink peer-focus-visible:outline-3 peer-focus-visible:-outline-offset-3 peer-focus-visible:outline-accent">
+              {format(opt)}
+            </span>
           </label>
         ))}
       </div>

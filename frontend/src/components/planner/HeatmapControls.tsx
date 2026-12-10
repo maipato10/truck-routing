@@ -10,7 +10,7 @@ import { RISK, levelFromIndex } from "@/lib/risk";
 import { nearbyNote, truckStatus, weatherPhrase } from "@/lib/truckStatus";
 import { useUi, useUiStoreApi } from "@/state/uiStore";
 import { RiskLegend } from "./RiskLegend";
-import styles from "./planner.module.css";
+import * as ui from "./styles";
 
 /**
  * Forecast slider, written for drivers: "drag to a time, see where each truck is and what the
@@ -37,13 +37,16 @@ export function HeatmapControls({ plan }: { plan: TripPlan }) {
   const after = hour === 0 ? "At departure" : `${hour} ${hour === 1 ? "hour" : "hours"} after leaving`;
 
   return (
-    <section className={styles.heatPanel} aria-labelledby="heat-heading">
-      <div className={styles.heatHeader}>
-        <h2 id="heat-heading" className={styles.heatTitle}>
+    <section
+      className="flex flex-col gap-1.5 rounded-card bg-white/96 px-3 pt-2 pb-2.5 shadow-card"
+      aria-labelledby="heat-heading"
+    >
+      <div className="flex items-center justify-between">
+        <h2 id="heat-heading" className="m-0 text-[15px] font-bold">
           Weather along the trip
         </h2>
-        <div className={styles.heatActions}>
-          <label className={styles.checkbox}>
+        <div className="flex items-center gap-2.5">
+          <label className={ui.checkbox}>
             <input
               type="checkbox"
               checked={visible}
@@ -53,7 +56,7 @@ export function HeatmapControls({ plan }: { plan: TripPlan }) {
           </label>
           <button
             type="button"
-            className={styles.collapse}
+            className="cursor-pointer rounded-md border border-line bg-surface-1 px-2 py-0.5 text-[13px]"
             aria-expanded={open}
             aria-controls="heat-body"
             onClick={() => setOpen((o) => !o)}
@@ -62,9 +65,9 @@ export function HeatmapControls({ plan }: { plan: TripPlan }) {
           </button>
         </div>
       </div>
-      <div id="heat-body" className={styles.heatBody} hidden={!open}>
-        <div className={styles.sliderRow}>
-          <label htmlFor="hour" className={styles.sliderLabel}>
+      <div id="heat-body" className="flex flex-col gap-1.5" hidden={!open}>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="hour" className="flex items-baseline gap-2 tabular-nums">
             <strong>{after}</strong>
             <span>{when}</span>
           </label>
@@ -75,37 +78,44 @@ export function HeatmapControls({ plan }: { plan: TripPlan }) {
             max={hm.hours}
             step={1}
             value={hour}
-            className={styles.slider}
+            className="h-7 w-full accent-accent"
             aria-valuetext={`${after}, ${when}`}
             onChange={(e) => store.set({ hour: Number(e.target.value) })}
           />
-          <span className={styles.subtle}>Drag to see the next 48 hours</span>
+          <span className={ui.subtle}>Drag to see the next 48 hours</span>
         </div>
 
-        <ul className={styles.truckList} aria-label="Where each truck is at this time" aria-live="polite">
+        <ul
+          className="m-0 grid list-none gap-1 rounded-lg bg-surface-2 px-2 py-1.5 text-[13px]"
+          aria-label="Where each truck is at this time"
+          aria-live="polite"
+        >
           {plan.routes.map((r, i) => {
             const s = truckStatus(r, etas[i] ?? [], t);
             const nearby = s.kind === "driving" ? nearbyNote(s.checkpoint.level, areaLevel(i)) : null;
             return (
-              <li key={r.id} className={styles.truckRow}>
-                <span className={styles.truckId} aria-hidden="true">
+              <li key={r.id} className="flex items-center gap-2 tabular-nums">
+                <span
+                  className="inline-grid size-5 flex-none place-items-center rounded-full bg-navy-deep text-[11px] font-extrabold text-white"
+                  aria-hidden="true"
+                >
                   {r.id}
                 </span>
-                <span className="visually-hidden">Truck {r.id}: </span>
+                <span className="sr-only">Truck {r.id}: </span>
                 {s.kind === "start" && <span>At the start</span>}
                 {s.kind === "arrived" && <span>Arrived</span>}
                 {s.kind === "driving" && (
                   <>
-                    <span className={styles.truckMile}>Mile {formatMiles(s.mile).replace(" mi", "")}</span>
+                    <span className="min-w-[8ch] text-muted">Mile {formatMiles(s.mile).replace(" mi", "")}</span>
                     <span
-                      className={styles.legendSwatch}
+                      className={ui.swatch}
                       style={{ background: RISK[s.checkpoint.level].color, color: RISK[s.checkpoint.level].onColor }}
                       aria-hidden="true"
                     >
                       {RISK[s.checkpoint.level].letter}
                     </span>
-                    <span className={styles.truckWeather}>{weatherPhrase(s.checkpoint)}</span>
-                    {nearby && <span className={styles.subtle}>· {nearby}</span>}
+                    <span className="font-semibold">{weatherPhrase(s.checkpoint)}</span>
+                    {nearby && <span className={ui.subtle}>· {nearby}</span>}
                   </>
                 )}
               </li>
@@ -122,7 +132,7 @@ export function HeatmapControls({ plan }: { plan: TripPlan }) {
           format={(v) => HEATMAP_LAYER_LABELS[v]}
         />
         <RiskLegend title="Map colours" />
-        <p className={styles.heatHint}>
+        <p className="m-0 text-xs text-muted">
           Coloured squares show the weather risk in that area at the time above
           {layer === "combined" ? ", for your load" : ""}. Dots A, B, C show where each truck would be.
         </p>

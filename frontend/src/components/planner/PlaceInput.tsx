@@ -4,7 +4,7 @@ import { useId, useState, type KeyboardEvent } from "react";
 import type { Place } from "@/api/types";
 import { describedBy, inputClass } from "@/components/ui/Field";
 import { useGeocode } from "@/hooks/useGeocode";
-import styles from "./planner.module.css";
+const STATUS_ROW = "px-3 py-2 text-sm text-muted";
 
 /**
  * Accessible place combobox (WAI-ARIA 1.2 pattern): type ≥ 2 chars, arrow through suggestions,
@@ -55,7 +55,7 @@ export function PlaceInput({
   };
 
   return (
-    <div className={styles.combo}>
+    <div className="relative">
       <input
         id={id}
         className={inputClass}
@@ -80,11 +80,16 @@ export function PlaceInput({
         onKeyDown={onKeyDown}
       />
       {showList && (
-        <ul id={listId} role="listbox" className={styles.comboList} aria-label="Suggestions">
-          {query.isFetching && options.length === 0 && <li className={styles.comboStatus}>Searching…</li>}
-          {query.isError && <li className={styles.comboStatus}>Place search unavailable. Try again.</li>}
+        <ul
+          id={listId}
+          role="listbox"
+          className="absolute top-[calc(100%+2px)] right-0 left-0 z-20 m-0 list-none rounded-lg border border-line bg-surface-1 py-1 shadow-card"
+          aria-label="Suggestions"
+        >
+          {query.isFetching && options.length === 0 && <li className={STATUS_ROW}>Searching…</li>}
+          {query.isError && <li className={STATUS_ROW}>Place search unavailable. Try again.</li>}
           {!query.isFetching && query.isSuccess && options.length === 0 && (
-            <li className={styles.comboStatus}>No matching places</li>
+            <li className={STATUS_ROW}>No matching places</li>
           )}
           {options.map((p, i) => (
             <li
@@ -92,7 +97,7 @@ export function PlaceInput({
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
-              className={styles.comboOption}
+              className="cursor-pointer px-3 py-2 text-sm aria-selected:bg-surface-2 aria-selected:outline-2 aria-selected:-outline-offset-2 aria-selected:outline-accent"
               onMouseDown={(e) => {
                 e.preventDefault();
                 choose(p);

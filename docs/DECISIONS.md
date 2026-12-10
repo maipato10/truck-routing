@@ -276,3 +276,32 @@ noisy: plain Photon offered "D Alley" streets ahead of Dallas for "Dall".
 3. **Units:** the risk thresholds stay as the spec defines them. For metric users, convert km/h and mm/h for display
    only, in `frontend/src/lib/format.ts`.
 4. **Truck routing:** the public Valhalla server already covers the world, with the same 1,500 km limit (ADR-002).
+
+## ADR-023 — Styling: Tailwind CSS 4
+
+**Context.** The spec, prompt and rubric do not name a styling tool. The first build used CSS Modules (built into
+Next.js, no extra dependency), but the owner's other Next.js projects use Tailwind. Matching the owner's stack makes the
+code familiar to the people who will maintain it.
+
+**Options considered.**
+1. CSS Modules (the first build).
+2. Tailwind CSS 4.
+3. A component kit (shadcn/ui, MUI). Rejected: the app has few, small components, and a kit's theme would have to be
+   overridden to keep the risk colours and contrast checked in DESIGN.md.
+
+**Decision.** Tailwind CSS 4, set up the way this Next.js version documents it: `@tailwindcss/turbopack` in
+`next.config.ts` and `@import "tailwindcss"` in `src/app/globals.css`.
+- **Design tokens** (surfaces, text, accent, navy, borders, radius, shadow, the 861 px desktop breakpoint) are defined
+  once in `@theme` in `globals.css`, so they become classes such as `bg-surface-1`, `text-muted` and `desk:grid`.
+- **Risk colours stay in `src/lib/risk.ts`.** The map layers need them as JavaScript values, so they are applied with
+  inline styles, not classes. One source of truth for both the UI and the map.
+- **`cn()`** (`src/lib/cn.ts`, clsx + tailwind-merge) joins classes so a caller's `className` overrides a component's
+  default (for example a smaller button height).
+- **`prettier-plugin-tailwindcss`** sorts classes, so diffs stay small.
+
+**Consequences.**
+- Tailwind puts its classes in CSS layers, and CSS outside a layer beats them. MapLibre's own stylesheet sets
+  `position: relative` on the map container, so that one element uses `absolute!` (important). Watch for this when
+  styling anything MapLibre also styles.
+- Tailwind's base reset removes default heading sizes, list bullets and margins. Pages with running text (the rules
+  page) style those explicitly, and the checkpoint popup sets its list bullets inline.

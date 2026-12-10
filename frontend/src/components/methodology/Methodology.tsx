@@ -7,13 +7,12 @@ import { Spinner } from "@/components/ui/Alert";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { RISK_LEVELS } from "@/lib/risk";
 import { BackToTrip } from "@/components/ui/BackToTrip";
-import styles from "./methodology.module.css";
 
 /** Renders the rule tables from the API (/api/rules): the backend is the single source of truth. */
 export function Methodology() {
   const rules = useQuery({ queryKey: ["rules"], queryFn: ({ signal }) => fetchRules(signal), staleTime: Infinity });
   return (
-    <article className={styles.page}>
+    <article className="mx-auto max-w-205 px-4 pt-6 pb-12 [&_h1]:my-5 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-[22px] [&_h2]:font-bold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-10 [&_p]:my-3 [&_ul]:list-disc [&_ul]:pl-10">
       <BackToTrip />
       <h1>How risk is scored</h1>
       <p>
@@ -51,9 +50,9 @@ function RulesTables({ rules }: { rules: Rules }) {
   return (
     <>
       <h2>Thresholds</h2>
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <caption className="visually-hidden">Lower bound of each risk level by condition</caption>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse bg-surface-1 [&_:is(th,td)]:border [&_:is(th,td)]:border-line [&_:is(th,td)]:px-2 [&_:is(th,td)]:py-1.5 [&_:is(th,td)]:text-left [&_:is(th,td)]:text-sm">
+          <caption className="sr-only">Lower bound of each risk level by condition</caption>
           <thead>
             <tr>
               <th scope="col">Condition</th>

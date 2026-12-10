@@ -15,7 +15,7 @@ import {
   type TripFormValues,
 } from "@/lib/tripParams";
 import { PlaceInput } from "./PlaceInput";
-import styles from "./planner.module.css";
+import * as ui from "./styles";
 
 /**
  * Form state is local: typing never touches the URL, the query or the map. Only a valid submit
@@ -56,8 +56,8 @@ export const TripForm = memo(function TripForm({
   };
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate aria-label="Plan a trip">
-      <div className={styles.placeRow}>
+    <form className="flex flex-col gap-2.5" onSubmit={submit} noValidate aria-label="Plan a trip">
+      <div className="relative grid grid-cols-1 gap-1.5">
         <Field id="origin" label="Start" error={errors.origin}>
           <PlaceInput
             key={`o-${swapGeneration}`}
@@ -68,7 +68,12 @@ export const TripForm = memo(function TripForm({
             placeholder="City or address"
           />
         </Field>
-        <Button variant="ghost" onClick={swap} aria-label="Swap start and destination" className={styles.swap}>
+        <Button
+          variant="ghost"
+          onClick={swap}
+          aria-label="Swap start and destination"
+          className="absolute top-1/2 right-0 min-h-7 -translate-y-1/2 text-lg"
+        >
           ⇅
         </Button>
         <Field id="destination" label="Destination" error={errors.destination}>
@@ -82,7 +87,7 @@ export const TripForm = memo(function TripForm({
           />
         </Field>
       </div>
-      <div className={styles.formGrid}>
+      <div className="grid grid-cols-[1.3fr_1fr] gap-2.5">
         <Field
           id="departure"
           label="Departure"
@@ -126,7 +131,7 @@ export const TripForm = memo(function TripForm({
           />
         </Field>
       </div>
-      <div className={styles.formRow}>
+      <div className="flex flex-wrap items-end justify-between gap-2.5">
         <SegmentedControl
           name="interval"
           legend="Check the weather every"
@@ -135,7 +140,7 @@ export const TripForm = memo(function TripForm({
           onChange={(v) => set("intervalMi", v)}
           format={(v) => `${v} mi`}
         />
-        <label className={styles.checkbox}>
+        <label className={ui.checkbox}>
           <input
             type="checkbox"
             checked={values.hoursOfService}
@@ -143,18 +148,18 @@ export const TripForm = memo(function TripForm({
           />
           <span>
             Add the legal driver rest breaks
-            <span className={styles.subtle}> (one driver: 30 min after 8 h, 10 h off after 11 h)</span>
+            <span className={ui.subtle}> (one driver: 30 min after 8 h, 10 h off after 11 h)</span>
           </span>
         </label>
       </div>
-      <Button type="submit" variant="primary" disabled={busy} className={styles.submit}>
+      <Button type="submit" variant="primary" disabled={busy} className="min-h-11 w-full">
         {busy ? "Planning…" : "Find safest route"}
       </Button>
       {(initial || values.origin || values.destination) && (
         <Button
           type="button"
           variant="ghost"
-          className={styles.clear}
+          className="-mt-1 w-full"
           onClick={() => {
             // Already on an empty URL (only drafts typed): reset locally; otherwise the URL change remounts us.
             if (!initial) {

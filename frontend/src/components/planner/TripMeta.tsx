@@ -1,14 +1,14 @@
 import type { TripPlan } from "@/api/types";
-import styles from "./planner.module.css";
+import * as ui from "./styles";
 
 /** Data provenance and the per-search API budget: what the search cost and how fresh it is. */
 export function TripMeta({ plan }: { plan: TripPlan }) {
   const m = plan.meta;
   const c = m.external_calls;
   return (
-    <details className={styles.details}>
+    <details className={ui.details}>
       <summary>Data sources &amp; performance</summary>
-      <ul className={styles.metaList}>
+      <ul className={`${ui.warnings} mt-2`}>
         <li>
           Routing: {m.routing_provider} · Weather: {m.weather_provider} (hourly, forecast lattice{" "}
           {m.weather_lattice_deg}°)

@@ -5,8 +5,9 @@ import { RiskBar } from "@/components/ui/RiskBar";
 import { eliminationReason } from "@/lib/explain";
 import { formatAverageRisk, formatDuration, formatMiles, formatTime } from "@/lib/format";
 import { RISK, STATUS } from "@/lib/risk";
+import { cn } from "@/lib/cn";
 import { useUi, useUiStoreApi } from "@/state/uiStore";
-import styles from "./planner.module.css";
+import * as ui from "./styles";
 
 /** One card per route, best first. Selecting a card highlights the route and its checkpoints. */
 export function RouteComparison({ plan }: { plan: TripPlan }) {
@@ -16,10 +17,10 @@ export function RouteComparison({ plan }: { plan: TripPlan }) {
   const reasons = new Map(plan.recommendation.eliminations.map((e) => [e.route_id, eliminationReason(e)]));
   return (
     <section aria-labelledby="routes-heading">
-      <h2 id="routes-heading" className={styles.sectionTitle}>
+      <h2 id="routes-heading" className={ui.sectionTitle}>
         Route comparison
       </h2>
-      <div role="radiogroup" aria-label="Select a route to inspect" className={styles.routeList}>
+      <div role="radiogroup" aria-label="Select a route to inspect" className="flex flex-col gap-2.5">
         {ordered.map((r) => (
           <RouteCard
             key={r.id}
@@ -56,21 +57,29 @@ function RouteCard({
   return (
     // The whole card is clickable; the native radio inside provides keyboard and screen-reader access.
     <div
-      className={`${styles.routeCard} ${selected ? styles.routeCardSelected : ""}`}
+      className={cn(
+        "flex w-full cursor-pointer flex-col gap-2 rounded-card border border-line bg-surface-1 p-3 text-left has-[input:focus-visible]:outline-3 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent",
+        selected && "border-2 border-navy shadow-card",
+      )}
       onClick={onSelect}
       data-testid={`route-card-${route.id}`}
     >
-      <label className={styles.routeHead}>
-        <input type="radio" name="route" className="visually-hidden" checked={selected} onChange={onSelect} />
-        <span className={styles.routeId} aria-hidden="true">
+      <label className="flex cursor-pointer items-center gap-2">
+        <input type="radio" name="route" className="sr-only" checked={selected} onChange={onSelect} />
+        <span
+          className="inline-grid size-6.5 place-items-center rounded-md bg-navy font-extrabold text-white"
+          aria-hidden="true"
+        >
           {route.id}
         </span>
-        <span className={styles.routeName}>
-          <strong>Route {route.id}</strong> <span className={styles.subtle}>{route.label}</span>
+        <span className="min-w-0 flex-1">
+          <strong>Route {route.id}</strong> <span className={ui.subtle}>{route.label}</span>
         </span>
-        {recommended && <span className={styles.recommendedTag}>Recommended</span>}
+        {recommended && (
+          <span className="rounded-full bg-navy px-2 py-0.5 text-xs font-bold text-white">Recommended</span>
+        )}
       </label>
-      <dl className={styles.stats}>
+      <dl className="m-0 grid grid-cols-4 gap-1 [&_dd]:text-sm [&_dd]:font-bold [&_dt]:text-[11px] [&_dt]:tracking-[0.03em] [&_dt]:text-muted [&_dt]:uppercase">
         <div>
           <dt>Distance</dt>
           <dd>{formatMiles(route.distance_mi)}</dd>
@@ -79,7 +88,7 @@ function RouteCard({
           <dt>Time</dt>
           <dd>
             {formatDuration(route.duration_s)}
-            {route.rest_stops > 0 && <span className={styles.subtle}> · {route.rest_stops} rest</span>}
+            {route.rest_stops > 0 && <span className={ui.subtle}> · {route.rest_stops} rest</span>}
           </dd>
         </div>
         <div>
@@ -92,7 +101,7 @@ function RouteCard({
         </div>
       </dl>
       <RiskBar miles={m} />
-      <p className={styles.milesLine}>
+      <p className="m-0 text-[13px]">
         <span style={{ color: RISK[status.tone].color }} aria-hidden="true">
           {status.icon}
         </span>{" "}
@@ -102,9 +111,9 @@ function RouteCard({
         {formatMiles(m.severe)} Severe · {formatMiles(m.high)} High
         {m.unknown > 0 && <> · {formatMiles(m.unknown)} Unknown</>}
       </p>
-      {whyNot && <p className={styles.whyNot}>Not chosen: {whyNot}</p>}
+      {whyNot && <p className="m-0 text-[13px] text-muted">Not chosen: {whyNot}</p>}
       {route.warnings.length > 0 && (
-        <ul className={styles.warnings}>
+        <ul className={ui.warnings}>
           {route.warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}

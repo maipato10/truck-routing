@@ -40,7 +40,7 @@ export function checkpointPopup(route: Route, c: Checkpoint): HTMLElement {
     ),
   );
   const reasons = c.reasons.length ? c.reasons : ["No weather problems"];
-  const list = el("ul", undefined, { margin: "4px 0 0", paddingLeft: "16px" });
+  const list = el("ul", undefined, { margin: "4px 0 0", paddingLeft: "16px", listStyle: "disc" });
   for (const reason of reasons) list.append(el("li", reason));
   root.append(list);
   root.append(

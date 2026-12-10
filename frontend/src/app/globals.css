@@ -1,57 +1,56 @@
-:root {
-  --surface-0: #f4f5f7;
-  --surface-1: #ffffff;
-  --surface-2: #eef0f3;
-  --border: #d5d9e0;
-  --text-primary: #16191d;
-  --text-secondary: #4b5563;
-  --accent: #1d4ed8;
-  --accent-ink: #ffffff;
-  --focus: #1d4ed8;
-  --danger-ink: #8f1414;
-  --radius: 10px;
-  --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 16px rgb(0 0 0 / 6%);
-  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color-scheme: light;
+@import "tailwindcss";
+
+/*
+ * Design tokens. Each one becomes Tailwind utilities: --color-ink → text-ink / bg-ink,
+ * --radius-card → rounded-card, --shadow-card → shadow-card, --breakpoint-desk → desk:…
+ * Risk colours live in src/lib/risk.ts (shared with the map layers), not here.
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --color-surface-0: #f4f5f7; /* page background */
+  --color-surface-1: #ffffff; /* cards, inputs */
+  --color-surface-2: #eef0f3; /* subtle fills */
+  --color-line: #d5d9e0; /* borders */
+  --color-ink: #16191d; /* body text */
+  --color-muted: #4b5563; /* secondary text, 7.6:1 on white */
+  --color-accent: #1d4ed8; /* buttons, links, focus */
+  --color-accent-ink: #ffffff;
+  --color-danger: #8f1414; /* form errors */
+  --color-navy: #0b3d91; /* header, selected route */
+  --color-navy-deep: #0b1d3a; /* truck dots */
+  --color-tag: #5b6472; /* unselected route tags, 5.9:1 with white */
+
+  --radius-card: 10px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 16px rgb(0 0 0 / 6%);
+
+  /* Desktop layout (side panel + map) from 861px; below that, everything stacks. */
+  --breakpoint-desk: 53.8125rem;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+  body {
+    @apply bg-surface-0 font-sans text-[15px] leading-[1.45] text-ink;
+    color-scheme: light;
+  }
+  a {
+    @apply text-accent underline;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-accent;
+  }
 }
 
-html,
-body {
-  margin: 0;
-  height: 100%;
-  background: var(--surface-0);
-  color: var(--text-primary);
-  font-family: var(--font);
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-a {
-  color: var(--accent);
-}
-
-:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.visually-hidden {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+/* Faint grid behind the map before a trip is planned. */
+@utility map-grid {
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 3%) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(rgb(0 0 0 / 3%) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--color-surface-2);
 }
 
 @media (prefers-reduced-motion: reduce) {

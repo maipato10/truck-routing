@@ -13,13 +13,19 @@ import { useUiStoreApi, type UiState } from "@/state/uiStore";
 import { LAYERS, SRC, checkpointsGeoJSON, planBounds, routesGeoJSON } from "./layers";
 import { cellPopup, checkpointPopup } from "./popup";
 import { recordHeatUpdate } from "./perf";
-import styles from "./map.module.css";
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs"); // see scripts/copy-maplibre-worker.mjs
 
 const STYLE_URL = process.env.NEXT_PUBLIC_MAP_STYLE_URL ?? "https://tiles.openfreemap.org/styles/positron";
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 const TAG_OFFSET_Y_INITIAL = -6;
+
+// Route name tags pinned to the lines (plain DOM, so classes are strings). aria-pressed marks the
+// selected route: filled navy, the same colour as its line.
+const ROUTE_TAG_CLASS =
+  "group inline-flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-tag bg-surface-1 py-0.75 pr-[9px] pl-0.75 text-[13px] leading-[1.2] font-semibold whitespace-nowrap text-ink shadow-card aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white";
+const ROUTE_TAG_LETTER_CLASS =
+  "inline-grid size-5.5 place-items-center rounded-full bg-tag text-[13px] text-white group-aria-pressed:bg-white group-aria-pressed:text-navy";
 
 /**
  * The map is created ONCE per mount. Plan changes swap source data; UI-store changes (slider hour,
@@ -104,9 +110,10 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
     const routeTags = plan.routes.map((r, i) => {
       const el = document.createElement("button");
       el.type = "button";
-      el.className = styles.routeTag;
+      el.className = ROUTE_TAG_CLASS;
       el.setAttribute("aria-label", `Select Route ${r.id}`);
       const letter = document.createElement("strong");
+      letter.className = ROUTE_TAG_LETTER_CLASS;
       letter.textContent = r.id;
       const text = document.createElement("span");
       text.textContent = `${r.id === recommendedId ? "Recommended · " : ""}${formatDuration(r.duration_s)}`;
@@ -147,7 +154,8 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
 
     const endpointTag = (text: string, lon: number, lat: number) => {
       const el = document.createElement("div");
-      el.className = styles.endpointTag;
+      el.className =
+        "pointer-events-none rounded-md bg-ink px-2 py-0.5 text-xs leading-[1.3] font-bold text-white shadow-card";
       el.textContent = text;
       return new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -4] }).setLngLat([lon, lat]).addTo(map);
     };
@@ -209,7 +217,6 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
       sources.checkpoints?.setData(checkpointsGeoJSON(plan, s.selectedRouteId));
       for (const tag of routeTags) {
         const selected = tag.id === s.selectedRouteId;
-        tag.el.classList.toggle(styles.routeTagSelected, selected);
         tag.el.setAttribute("aria-pressed", String(selected));
         // Keep the selected tag above the others where they come close.
         tag.marker.getElement().style.zIndex = selected ? "2" : "1";
@@ -311,14 +318,20 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
   }, [plan, ready, store, etas, coords, anchors]);
 
   return (
-    <div className={styles.wrap}>
+    <div className="relative size-full">
       <div
         ref={container}
-        className={styles.map}
+        // "!": MapLibre's own (unlayered) CSS sets position: relative on this element, and unlayered CSS
+        // beats Tailwind's layered utilities. Without it the map collapses to zero height.
+        className="absolute! inset-0"
         role="region"
         aria-label="Map of routes, risk checkpoints and corridor weather. The checkpoint table lists the same data."
       />
-      {styleError && <p className={styles.mapError}>Basemap unavailable. Routes and risk layers still render.</p>}
+      {styleError && (
+        <p className="absolute top-2 left-2 m-0 rounded-md bg-surface-1 px-2.5 py-1.5 text-[13px] shadow-card">
+          Basemap unavailable. Routes and risk layers still render.
+        </p>
+      )}
     </div>
   );
 }

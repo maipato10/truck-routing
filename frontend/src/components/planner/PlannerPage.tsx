@@ -15,15 +15,17 @@ import { RouteComparison } from "./RouteComparison";
 import { TripForm } from "./TripForm";
 import { TripMeta } from "./TripMeta";
 import { Alert } from "@/components/ui/Alert";
-import styles from "./planner.module.css";
+import * as ui from "./styles";
 
 // MapLibre (~1 MB) touches `window` on import: client-only, split out of the initial bundle, and
 // only loaded once there is a trip to show. Focusing the form preloads it, so it is ready by the
 // time the first plan arrives (docs/PERFORMANCE.md: home-page TBT).
+const MAP_PLACEHOLDER = "map-grid grid h-full min-h-90 place-items-center p-6 text-center text-muted";
+
 const loadMap = () => import("@/components/map/TripMap");
 const TripMap = dynamic(loadMap, {
   ssr: false,
-  loading: () => <div className={styles.mapPlaceholder}>Loading map…</div>,
+  loading: () => <div className={MAP_PLACEHOLDER}>Loading map…</div>,
 });
 
 /**
@@ -47,23 +49,32 @@ export function PlannerPage() {
   const formKey = request ? requestKey(request) : "empty";
   return (
     <UiStoreContext.Provider value={store}>
-      <div className={styles.layout}>
-        <aside className={styles.panel} aria-label="Trip planner">
-          <div className={styles.formBlock} onFocusCapture={() => void loadMap()}>
+      <div className="flex flex-col desk:grid desk:h-[calc(100dvh-52px)] desk:grid-cols-[minmax(360px,440px)_1fr] desk:grid-rows-[minmax(0,1fr)]">
+        {/* Desktop: this panel scrolls on its own beside a full-height map. "relative" anchors the
+            visually hidden radios in route cards to the panel, so they can never stretch the page.
+            Phone: "contents" lets its children interleave with the map (form, decision, map, details). */}
+        <aside
+          className="contents desk:relative desk:flex desk:min-h-0 desk:flex-col desk:overflow-y-auto desk:border-r desk:border-line desk:bg-surface-0"
+          aria-label="Trip planner"
+        >
+          <div
+            className="order-1 border-b border-line bg-surface-1 px-4 py-3.5 desk:order-none"
+            onFocusCapture={() => void loadMap()}
+          >
             <TripForm key={formKey} initial={request} onSubmit={submit} onClear={clear} busy={query.isFetching} />
           </div>
-          <div className={styles.decision}>
+          <div className="order-2 px-4 pt-3.5 empty:hidden desk:order-none">
             {!request && <EmptyState />}
             {request && query.isPending && <LoadingState />}
             {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
             {plan && <RecommendationBanner plan={plan} />}
           </div>
-          <div className={styles.results}>
+          <div className="order-4 flex flex-col gap-3.5 px-4 pt-3.5 pb-8 desk:order-none">
             {plan && (
               <>
                 {plan.meta.warnings.length > 0 && (
                   <Alert tone="unknown" icon="i" title="About these routes">
-                    <ul className={styles.warnings}>
+                    <ul className={ui.warnings}>
                       {plan.meta.warnings.map((w) => (
                         <li key={w}>{w}</li>
                       ))}
@@ -77,16 +88,19 @@ export function PlannerPage() {
             )}
           </div>
         </aside>
-        <section className={styles.mapArea} aria-label="Map">
+        <section
+          className="relative order-3 mt-3.5 min-h-90 desk:order-none desk:mt-0 [&>:first-child]:h-[55dvh] desk:[&>:first-child]:h-full"
+          aria-label="Map"
+        >
           {request ? (
             <TripMap plan={plan} />
           ) : (
-            <div className={styles.mapPlaceholder}>
+            <div className={MAP_PLACEHOLDER}>
               <p>Your routes and the weather along them will appear here.</p>
             </div>
           )}
           {plan && (
-            <div className={styles.mapOverlay}>
+            <div className="px-2 pt-2 desk:absolute desk:bottom-7 desk:left-3 desk:z-2 desk:w-[min(400px,calc(100%-24px))] desk:p-0">
               <HeatmapControls plan={plan} />
             </div>
           )}

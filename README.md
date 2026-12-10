@@ -14,7 +14,7 @@ When no route is safe, it says so and suggests how many hours to delay the depar
 Trips are **within the US for now**, matching the spec's units and US driver rest rules. Everything except the place
 search already works worldwide. ADR-022 in [DECISIONS.md](docs/DECISIONS.md) explains how to expand.
 
-Next.js 16 (React 19, TypeScript strict, MapLibre) · Django 5 + Django Ninja · Valhalla / OSRM · Open-Meteo · Photon.
+Next.js 16 (React 19, TypeScript strict, Tailwind CSS 4, MapLibre) · Django 5 + Django Ninja · Valhalla / OSRM · Open-Meteo · Photon.
 No API keys are required.
 
 ## Run it locally
@@ -76,7 +76,7 @@ Copy `backend/.env.example` and `frontend/.env.example`. Every variable is optio
 | Doc | Contents |
 |---|---|
 | [PLAN.md](docs/PLAN.md) | Milestones and the 24 spec ambiguities, each with its resolution |
-| [DECISIONS.md](docs/DECISIONS.md) | ADR-001…022: providers, risk boundaries, load rules, gusts, Unknown, stretch attribution, ranking, caching, state |
+| [DECISIONS.md](docs/DECISIONS.md) | ADR-001…023: providers, risk boundaries, load rules, gusts, Unknown, stretch attribution, ranking, caching, state, styling |
 | [ALGORITHMS.md](docs/ALGORITHMS.md) | Every algorithm with its complexity |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request-flow diagram, folder structure, state ownership, map lifecycle |
 | [DESIGN.md](docs/DESIGN.md) | Information hierarchy, the validated risk palette, accessibility |
