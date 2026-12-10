@@ -13,6 +13,7 @@ import { useUiStoreApi, type UiState } from "@/state/uiStore";
 import { LAYERS, SRC, checkpointsGeoJSON, planBounds, routesGeoJSON } from "./layers";
 import { cellPopup, checkpointPopup } from "./popup";
 import { recordHeatUpdate } from "./perf";
+import { addTruckImages } from "./truckIcon";
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs"); // see scripts/copy-maplibre-worker.mjs
 
@@ -104,6 +105,10 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
     map.removeFeatureState({ source: SRC.heat });
     sources.heat?.setData(heatmapCells(hm));
     sources.routes?.setData(routesGeoJSON(plan, coords, store.get().selectedRouteId));
+    addTruckImages(
+      map,
+      plan.routes.map((r) => r.id),
+    );
 
     // HTML tags: route names pinned where each route runs apart from the others, plus Start/End.
     const recommendedId = plan.recommendation.route_id;

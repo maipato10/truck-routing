@@ -127,28 +127,15 @@ export const LAYERS: LayerSpecification[] = [
     },
   },
   {
-    id: "trucks-dot",
-    type: "circle",
-    source: SRC.trucks,
-    paint: {
-      "circle-radius": 11,
-      "circle-color": "#0b1d3a",
-      "circle-stroke-color": "#ffffff",
-      "circle-stroke-width": 2.5,
-    },
-  },
-  {
-    id: "trucks-label",
+    // Truck badges (truck + route letter) drawn in truckIcon.ts and registered as map images.
+    id: "trucks-icon",
     type: "symbol",
     source: SRC.trucks,
     layout: {
-      "text-field": ["get", "rid"],
-      "text-font": FONT,
-      "text-size": 12,
-      "text-allow-overlap": true,
-      "text-ignore-placement": true,
+      "icon-image": ["concat", "truck-", ["get", "rid"]],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
     },
-    paint: { "text-color": "#ffffff" },
   },
 ];
 

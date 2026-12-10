@@ -80,11 +80,11 @@ icon (✓ ! ✕ ?). Route identity uses A, B and C labels on the map and cards, 
 - **Checkpoints:** circles in the level colour, sized by zoom. At country zoom, Low checkpoints are tiny dots, so the
   lines stay readable. Risky ones (Moderate and worse, or Unknown) stay large, outlined and lettered at every zoom, so
   danger always stands out. Low letters appear once zoomed in.
-- **Truck markers** show where each truck is at the slider hour. They are hidden at hour 0, when all three sit on the
-  Start pin.
+- **Truck markers** show where each truck is at the slider hour: a navy badge with a truck shape and the route letter,
+  ringed in white so it reads on any background. The panel's truck list uses the same badge (one shared shape in
+  `src/lib/truckShape.ts`). They are hidden at hour 0, when all three sit on the Start pin.
 - **Heat cells:** a fill coloured from the `feature-state` `lvl`, with no outline. Low cells are nearly transparent
   (7%), so only the weather that matters shows. Risk cells are drawn at 50% and Unknown cells in grey at 18%.
-- **Truck markers** show the selected hour's position on each route, from its ETA profile.
 
 ## Interaction and accessibility
 

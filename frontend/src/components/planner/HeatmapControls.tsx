@@ -9,6 +9,7 @@ import { HEATMAP_LAYERS, HEATMAP_LAYER_LABELS, cellLocator, hourTimestamp } from
 import { RISK, levelFromIndex } from "@/lib/risk";
 import { nearbyNote, truckStatus, weatherPhrase } from "@/lib/truckStatus";
 import { useUi, useUiStoreApi } from "@/state/uiStore";
+import { TruckBadge } from "@/components/ui/TruckBadge";
 import { RiskLegend } from "./RiskLegend";
 import * as ui from "./styles";
 
@@ -95,12 +96,7 @@ export function HeatmapControls({ plan }: { plan: TripPlan }) {
             const nearby = s.kind === "driving" ? nearbyNote(s.checkpoint.level, areaLevel(i)) : null;
             return (
               <li key={r.id} className="flex items-center gap-2 tabular-nums">
-                <span
-                  className="inline-grid size-5 flex-none place-items-center rounded-full bg-navy-deep text-[11px] font-extrabold text-white"
-                  aria-hidden="true"
-                >
-                  {r.id}
-                </span>
+                <TruckBadge id={r.id} />
                 <span className="sr-only">Truck {r.id}: </span>
                 {s.kind === "start" && <span>At the start</span>}
                 {s.kind === "arrived" && <span>Arrived</span>}
@@ -134,7 +130,7 @@ export function HeatmapControls({ plan }: { plan: TripPlan }) {
         <RiskLegend title="Map colours" />
         <p className="m-0 text-xs text-muted">
           Coloured squares show the weather risk in that area at the time above
-          {layer === "combined" ? ", for your load" : ""}. Dots A, B, C show where each truck would be.
+          {layer === "combined" ? ", for your load" : ""}. The truck badges A, B, C show where each truck would be.
         </p>
       </div>
     </section>
