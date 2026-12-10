@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright --with-deps does not support 26.04 yet
     defaults:
       run:
         working-directory: backend
@@ -42,7 +42,7 @@ jobs:
         run: uv run python manage.py check --deploy --fail-level ERROR
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright --with-deps does not support 26.04 yet
     defaults:
       run:
         working-directory: frontend
@@ -67,7 +67,7 @@ jobs:
           BACKEND_URL: http://127.0.0.1:8001
 
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright --with-deps does not support 26.04 yet
     needs: [backend, frontend]
     steps:
       - uses: actions/checkout@v4
