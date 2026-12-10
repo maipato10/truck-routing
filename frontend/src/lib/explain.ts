@@ -112,7 +112,7 @@ function winnerReason(plan: TripPlan, winner: Route): string {
   if (decided === "travel_time") {
     const ruledOut = rec.eliminations.filter((e) => e.criterion !== "travel_time" && e.criterion !== "tie");
     if (ruledOut.length === 0) {
-      return `Risk is equivalent on all routes, and it is the fastest (${formatDuration(winner.duration_s)} vs ${others}).`;
+      return `The weather is about the same on all routes, and it is the fastest (${formatDuration(winner.duration_s)} vs ${others}).`;
     }
     // Some routes were dropped for weather first: say so, instead of claiming all routes are equal.
     const tied = [winner.id, ...losers.map((e) => e.route_id)].join(" and ");

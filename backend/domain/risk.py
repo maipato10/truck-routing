@@ -207,7 +207,7 @@ def _condition_reason(table: BandTable, v: float, lvl: RiskLevel, c: Conditions)
             and c.wind_mph is not None
             and c.gust_mph / GUST_FACTOR > c.wind_mph
         ):
-            return f"Gusts {c.gust_mph:.0f} mph (≈{v:.0f} mph sustained-equivalent) → {lvl.label}"
+            return f"Gusts {c.gust_mph:.0f} mph (counted as {v:.0f} mph steady wind) → {lvl.label}"
         return f"Wind {v:.0f} mph → {lvl.label}"
     noun = "Rain" if table.condition is Condition.RAIN else "Snow"
     return f"{noun} {v:.2f} {table.unit} → {lvl.label}"
