@@ -45,4 +45,4 @@ Each decision is recorded in full in `DECISIONS.md`.
 | A21 | Does the heatmap apply load rules? | Yes for the "Combined" layer (it is this truck's risk). The per-condition layers do not |
 | A22 | Fewer than 3 or near-identical alternatives | Overlap similarity. Generate extras through perpendicular via-points |
 | A23 | Load weight vs routing | The truck profile weight = 35,000 lb tare + load. This drives weight-restricted roads in Valhalla |
-| A24 | Valid input ranges | Load 0–80,000 lb. Departure from 1 h ago to 7 days ahead. Interval ∈ {10, 25, 50} |
+| A24 | Valid input ranges | Load 0–80,000 lb. Departure from 1 h ago to 5 days ahead (departure + 48 h heatmap must fit in the 8-day forecast). Interval ∈ {10, 25, 50} |

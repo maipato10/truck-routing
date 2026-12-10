@@ -157,7 +157,8 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
       const route = plan.routes.find((r) => r.id === f.routeId);
       const c = route?.checkpoints[f.index];
       if (!route || !c) return;
-      map.easeTo({ center: [c.lon, c.lat], zoom: Math.max(map.getZoom(), 8), duration: 400 });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      map.easeTo({ center: [c.lon, c.lat], zoom: Math.max(map.getZoom(), 8), duration: reduceMotion ? 0 : 400 });
       popup.setLngLat([c.lon, c.lat]).setDOMContent(checkpointPopup(route, c)).addTo(map);
     };
 

@@ -1,2 +1,84 @@
-# truck-routing
-Weather-aware truck routing app (Next.js + Django). Enter origin, destination, departure time and load weight to get 3 route options, weather checkpoints every 10/25/50 miles at the truck's ETA, risk scoring with load rules, a recommended safest route, and a 0-48h corridor weather heatmap on an interactive map. Vercel-ready.
+# Weather-Aware Truck Routing
+
+Enter an origin, a destination, a departure time and a load weight. The app returns:
+
+- **three distinct truck routes**;
+- **weather checkpoints every 10, 25 or 50 miles**, each forecast for **the truck's ETA** at that point;
+- **risk scoring** using the spec's wind, rain and snow bands and **load rules**;
+- a **recommended safest route**, with the reason in plain words;
+- a **0–48 h corridor weather heatmap** with a slider that runs at the display's refresh rate and makes no network
+  calls.
+
+When no route is safe, it says so and suggests how many hours to delay the departure.
+
+Next.js 16 (React 19, TypeScript strict, MapLibre) · Django 5 + Django Ninja · Valhalla / OSRM · Open-Meteo · Photon.
+No API keys are required.
+
+## Run it locally
+
+You need [uv](https://docs.astral.sh/uv/) and Node 22 or later.
+
+```bash
+# terminal 1: API on :8000. PROVIDER_MODE=fixture = offline demo with a synthetic storm; omit it for live data
+cd backend && uv sync && DJANGO_DEBUG=1 PROVIDER_MODE=fixture uv run python manage.py runserver
+
+# terminal 2: web on :3000 (proxies /api/* to the API)
+cd frontend && npm install && npm run dev
+```
+
+Open http://localhost:3000.
+- In fixture mode, search **Chicago → Denver** with a 45,000 lb load to see the storm, the load rule and the
+  no-safe-route flow.
+- In live mode, any US trip works.
+
+## Test and check
+
+| What | Command |
+|---|---|
+| Backend: lint, format, types and tests (about 160, including Hypothesis property tests) | `cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest` |
+| Frontend: lint, types, format and Vitest | `cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test` |
+| End-to-end | `cd frontend && npx playwright install chromium && npm run test:e2e` |
+| Weather-call budget | `cd backend && uv run python manage.py measure_budget` |
+
+The end-to-end run starts its own fixture-mode backend on :8001 and the frontend on :3001.
+
+CI (`.github/workflows/ci.yml`) runs all of the above, plus OpenAPI and generated-type drift checks,
+`manage.py check --deploy` and the e2e suite against the **production build**.
+
+## Configuration
+
+Copy `backend/.env.example` and `frontend/.env.example`. Every variable is optional for local development.
+
+| Variable | Where | Purpose |
+|---|---|---|
+| `BACKEND_URL` | frontend (Vercel) | Where `/api/*` is proxied. Read at build time. |
+| `NEXT_PUBLIC_MAP_STYLE_URL` | frontend | Any MapLibre style. The default is OpenFreeMap Positron, which needs no key. |
+| `DJANGO_ENV=production`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` | backend | Production mode requires a secret key, and enables HSTS and the SSL redirect. |
+| `REDIS_URL` | backend | Shared cache for routes and forecasts across workers. Recommended in production. |
+| `PROVIDER_MODE` | backend | `live` (default) or `fixture` |
+| `WEATHER_PROVIDER` | backend | `open-meteo`, `fixture` or `disabled`. `disabled` simulates a missing weather key, so every checkpoint is Unknown. |
+| `OPEN_METEO_API_KEY` | backend | Optional commercial tier with higher limits |
+| `VALHALLA_URL`, `OSRM_URL`, `PHOTON_URL`, `OPEN_METEO_URL` | backend | Point at self-hosted instances |
+
+## Deploy
+
+- **Frontend → Vercel.** Import the repo, set **Root Directory** to `frontend` and set `BACKEND_URL` to the API's
+  public URL. The app needs nothing else: there is no CORS, because the browser only talks to its own origin.
+- **Backend → Render.** `render.yaml` is a Blueprint for gunicorn plus Redis. It sets `DJANGO_ALLOWED_HOSTS` to
+  `.onrender.com` and generates the secret.
+- **Backend → any container host.** `backend/Dockerfile` runs collectstatic at build and gunicorn on `$PORT`, with the
+  health check at `/api/health`.
+
+## Documentation
+
+| Doc | Contents |
+|---|---|
+| [PLAN.md](docs/PLAN.md) | Milestones and the 24 spec ambiguities, each with its resolution |
+| [DECISIONS.md](docs/DECISIONS.md) | ADR-001…021: providers, risk boundaries, load rules, gusts, Unknown, stretch attribution, ranking, caching, state |
+| [ALGORITHMS.md](docs/ALGORITHMS.md) | Every algorithm with its complexity |
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request-flow diagram, folder structure, state ownership, map lifecycle |
+| [DESIGN.md](docs/DESIGN.md) | Information hierarchy, the validated risk palette, accessibility |
+| [PERFORMANCE.md](docs/PERFORMANCE.md) | API budget (naive vs optimised), cold vs cached latency, slider frame timing, Lighthouse, memory |
+| [API.md](docs/API.md) | Endpoints, request and response examples, error codes |
+| [LIMITATIONS.md](docs/LIMITATIONS.md) | What it doesn't do, and what would fix each gap |
+| [WALKTHROUGH_SCRIPT.md](docs/WALKTHROUGH_SCRIPT.md) | A seven-minute demo script |

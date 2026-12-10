@@ -5,7 +5,7 @@ services:
     runtime: python
     rootDir: backend
     plan: starter
-    buildCommand: pip install uv && uv sync --frozen --no-dev
+    buildCommand: pip install uv && uv sync --frozen --no-dev && uv run python manage.py collectstatic --noinput
     startCommand: uv run gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --threads 8 --timeout 60
     healthCheckPath: /api/health
     envVars:

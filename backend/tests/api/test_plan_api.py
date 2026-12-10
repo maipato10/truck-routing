@@ -200,3 +200,9 @@ def test_geocode(client: Client, calm: ConstantWeather) -> None:
     assert r.status_code == 200
     assert r.json()[0]["label"].startswith("Denver")
     assert client.get("/api/geocode", {"q": "d"}).status_code == 422
+
+
+def test_interactive_docs_and_schema_are_served(client: Client) -> None:
+    assert client.get("/api/docs").status_code == 200
+    schema = client.get("/api/openapi.json").json()
+    assert "/api/trips/plan" in schema["paths"]

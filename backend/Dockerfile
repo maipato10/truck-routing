@@ -6,6 +6,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
-ENV PATH="/app/.venv/bin:$PATH" DJANGO_ENV=production PORT=8000
+ENV PATH="/app/.venv/bin:$PATH"
+RUN python manage.py collectstatic --noinput
+ENV DJANGO_ENV=production PORT=8000
 EXPOSE 8000
 CMD ["sh", "-c", "gunicorn config.wsgi --bind 0.0.0.0:${PORT} --workers 2 --threads 8 --timeout 60"]
