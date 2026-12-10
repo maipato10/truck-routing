@@ -27,7 +27,10 @@ The `/methodology` page is rendered from this response.
 | `q` | 2–120 characters |
 | `limit` | 1–10, default 5 |
 
-`200 [{"label": "Chicago, Illinois, US", "lat": 41.8755, "lon": -87.6244}, …]`
+`200 [{"label": "Chicago, Illinois", "lat": 41.8755, "lon": -87.6244}, …]`
+
+Results are limited to the US. Partial words match cities first, so "Dall" gives Dallas, TX. Text with a digit also
+matches street addresses. If the city search finds nothing, every kind of place is searched.
 
 Results are cached for 24 h per normalised query, and requests are throttled at 120/min per IP.
 `502 geocoder_unavailable` is returned if Photon is down.

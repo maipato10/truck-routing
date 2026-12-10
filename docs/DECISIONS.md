@@ -44,7 +44,8 @@ LIMITATIONS. Moving to a self-hosted Valhalla only takes changing `VALHALLA_URL`
 - **Open-Meteo**: hourly `wind_speed_10m`, `wind_gusts_10m`, `rain`, `showers` and `snowfall`, in mph and inches, with
   multi-location requests (`latitude=a,b,c`) and 8 forecast days. It needs no key on the free tier, and
   `OPEN_METEO_API_KEY` enables the commercial endpoint.
-- **Photon**: geocoding with English labels. Free, and needs no key.
+- **Photon**: geocoding, free and keyless. Results are limited to the US, cities are searched first for partial words (plain
+  Photon ranked "D Alley" streets above Dallas for "Dall"), and street addresses are searched when the text has a digit.
 - **Fixture providers** for routing, weather and geocoding (`PROVIDER_MODE=fixture`). They return three synthetic routes
   and a storm that drifts east across Kansas. These power the e2e test, offline development and a reproducible demo.
 - `WEATHER_PROVIDER=disabled` simulates a missing or invalid weather key, which produces all-Unknown checkpoints and a

@@ -8,6 +8,7 @@ from domain.geo import LatLon, encode_polyline
 from providers.base import ProviderError, ProviderErrorKind, TruckProfile
 from providers.open_meteo import OpenMeteoWeather, parse_location
 from providers.osrm import TRUCK_MAX_SPEED_MPS, parse_route
+from providers.photon import PhotonGeocoder
 from providers.valhalla import ValhallaRouting, parse_trip
 
 
@@ -124,3 +125,66 @@ def test_osrm_caps_car_speed_to_truck_speed() -> None:
         }
     )
     assert r.segment_durations_s[0] == pytest.approx(8500 / TRUCK_MAX_SPEED_MPS)
+
+
+def _photon_feature(name: str, state: str, country: str = "US", **props: str) -> dict[str, object]:
+    return {
+        "geometry": {"coordinates": [-96.8, 32.78]},
+        "properties": {"name": name, "state": state, "countrycode": country, **props},
+    }
+
+
+@respx.mock
+def test_photon_partial_word_searches_us_cities_and_drops_other_countries() -> None:
+    route = respx.get("https://photon.test/api/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "features": [
+                    _photon_feature("Dallas", "Texas"),
+                    _photon_feature("Dalles", "Ontario", country="CA"),
+                    _photon_feature("Dallas", "Texas"),  # same place, another OSM object
+                ]
+            },
+        )
+    )
+    places = PhotonGeocoder("https://photon.test").search("Dall", limit=5)
+    assert [p.label for p in places] == ["Dallas, Texas"]
+    params = route.calls.last.request.url.params
+    assert params.get_list("layer") == ["city"]
+    assert params["bbox"] == "-170,18,-66,72"
+
+
+@respx.mock
+def test_photon_text_with_a_number_also_searches_addresses() -> None:
+    route = respx.get("https://photon.test/api/").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "features": [
+                    _photon_feature(
+                        "", "Texas", housenumber="1600", street="Main Street", city="Dallas"
+                    )
+                ]
+            },
+        )
+    )
+    places = PhotonGeocoder("https://photon.test").search("1600 Main St Dallas")
+    assert [p.label for p in places] == ["1600 Main Street, Dallas, Texas"]
+    assert route.calls.last.request.url.params.get_list("layer") == ["house", "street", "city"]
+
+
+@respx.mock
+def test_photon_falls_back_to_every_layer_when_no_city_matches() -> None:
+    route = respx.get("https://photon.test/api/").mock(
+        side_effect=[
+            httpx.Response(200, json={"features": []}),
+            httpx.Response(
+                200, json={"features": [_photon_feature("Port of Long Beach", "California")]}
+            ),
+        ]
+    )
+    places = PhotonGeocoder("https://photon.test").search("Port of Long Beach")
+    assert [p.label for p in places] == ["Port of Long Beach, California"]
+    assert route.call_count == 2
+    assert route.calls.last.request.url.params.get_list("layer") == []

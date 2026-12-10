@@ -24,8 +24,6 @@ These are known gaps, stated plainly, with what would close each one.
   trips snap to a 0.5° lattice, so a checkpoint can sit up to about 28 km from its weather point. The heatmap uses 1.0°
   cells. The lattice used appears in the "Data sources" panel. A paid Open-Meteo key (`OPEN_METEO_API_KEY`) allows a
   finer budget.
-- **Geocoding is global.** Photon is not restricted to the US, so ambiguous names ("Paris") list the European result
-  too. Adding a `bbox` or country filter is a one-line change.
 
 ## Model
 

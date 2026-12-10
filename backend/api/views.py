@@ -40,7 +40,7 @@ def rules(request: HttpRequest) -> s.RulesOut:  # noqa: ARG001
     throttle=[AnonRateThrottle("120/m")],
 )
 def geocode(request: HttpRequest, query: Query[s.GeocodeQuery]) -> Any:  # noqa: ARG001
-    key = f"geo:v1:{query.q.strip().lower()}:{query.limit}"
+    key = f"geo:v2:{query.q.strip().lower()}:{query.limit}"
     hit = cache.get(key)
     if hit is not None:
         return hit
