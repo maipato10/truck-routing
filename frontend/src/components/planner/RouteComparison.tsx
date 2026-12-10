@@ -86,10 +86,7 @@ function RouteCard({
         </div>
         <div>
           <dt>Time</dt>
-          <dd>
-            {formatDuration(route.duration_s)}
-            {route.rest_stops > 0 && <span className={ui.subtle}> · {route.rest_stops} rest</span>}
-          </dd>
+          <dd>{formatDuration(route.duration_s)}</dd>
         </div>
         <div>
           <dt>Arrive</dt>
@@ -100,6 +97,12 @@ function RouteCard({
           <dd>{formatAverageRisk(route.average_risk)} / 4</dd>
         </div>
       </dl>
+      {route.rest_stops > 0 && (
+        <p className="m-0 text-[13px] text-muted">
+          Time includes {route.rest_stops} overnight {route.rest_stops === 1 ? "rest" : "rests"} of 10 h (the legal stop
+          after 11 h of driving) and the 30-min breaks.
+        </p>
+      )}
       <RiskBar miles={m} />
       <p className="m-0 text-[13px]">
         <span style={{ color: RISK[status.tone].color }} aria-hidden="true">
