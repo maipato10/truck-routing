@@ -17,13 +17,44 @@ function value(criterion: CriterionKey, v: number): string {
   return formatMiles(v);
 }
 
-export function eliminationReason(e: Elimination): string {
+/** "175 mi Moderate, 20 mi High", worst first; null when the whole route is Low. */
+export function badWeather(route: Route): string | null {
+  const m = route.miles;
+  const parts = (
+    [
+      [m.no_travel, "No Travel"],
+      [m.severe, "Severe"],
+      [m.high, "High"],
+      [m.moderate, "Moderate"],
+      [m.unknown, "with no forecast"],
+    ] as const
+  )
+    .filter(([mi]) => mi >= 0.5)
+    .map(([mi, label]) => `${formatMiles(mi)} ${label}`);
+  return parts.length ? parts.join(", ") : null;
+}
+
+/**
+ * Why a route was not chosen, in plain words. With the routes, an average-risk elimination names
+ * the actual weather ("175 mi Moderate") instead of only the 0–4 score, and admits when the losing
+ * route was faster (safety is ranked before time).
+ */
+export function eliminationReason(e: Elimination, route?: Route, winner?: Route): string {
   if (e.criterion === "tie") return "Identical risk and time to the recommended route; listed order kept.";
-  const noun = CRITERION_NOUN[e.criterion];
   if (e.criterion === "travel_time") {
-    return `Same risk tier, but slower: ${value(e.criterion, e.value)} vs ${value(e.criterion, e.best_value)}.`;
+    return `Weather about the same, but slower: ${value(e.criterion, e.value)} vs ${value(e.criterion, e.best_value)}.`;
   }
-  return `More ${noun}: ${value(e.criterion, e.value)} vs ${value(e.criterion, e.best_value)}.`;
+  if (e.criterion === "average_risk" && route && winner) {
+    const faster =
+      route.duration_s < winner.duration_s
+        ? ` It is ${formatDuration(winner.duration_s - route.duration_s)} faster, but less bad weather comes before time.`
+        : "";
+    return (
+      `More bad weather: ${badWeather(route) ?? "none"}, against ${badWeather(winner) ?? "none"} on Route ${winner.id} ` +
+      `(risk score ${value(e.criterion, e.value)} vs ${value(e.criterion, e.best_value)}).${faster}`
+    );
+  }
+  return `More ${CRITERION_NOUN[e.criterion]}: ${value(e.criterion, e.value)} vs ${value(e.criterion, e.best_value)}.`;
 }
 
 export interface Explanation {
@@ -79,7 +110,19 @@ function winnerReason(plan: TripPlan, winner: Route): string {
   const losers = rec.eliminations.filter((e) => e.criterion === decided);
   const others = losers.map((e) => `${value(decided, e.value)} on ${e.route_id}`).join(", ");
   if (decided === "travel_time") {
-    return `Risk is equivalent on all routes, and it is the fastest (${formatDuration(winner.duration_s)} vs ${others}).`;
+    const ruledOut = rec.eliminations.filter((e) => e.criterion !== "travel_time" && e.criterion !== "tie");
+    if (ruledOut.length === 0) {
+      return `Risk is equivalent on all routes, and it is the fastest (${formatDuration(winner.duration_s)} vs ${others}).`;
+    }
+    // Some routes were dropped for weather first: say so, instead of claiming all routes are equal.
+    const tied = [winner.id, ...losers.map((e) => e.route_id)].join(" and ");
+    const dropped = ruledOut
+      .map((e) => {
+        const r = plan.routes.find((x) => x.id === e.route_id);
+        return `Route ${e.route_id} has more bad weather${r && badWeather(r) ? ` (${badWeather(r)})` : ""}`;
+      })
+      .join("; ");
+    return `${dropped}. Routes ${tied} have about the same weather, and ${winner.id} is the fastest of them (${formatDuration(winner.duration_s)} vs ${others}).`;
   }
   const winnerValue =
     decided === "average_risk"

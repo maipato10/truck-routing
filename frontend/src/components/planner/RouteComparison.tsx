@@ -14,12 +14,21 @@ export function RouteComparison({ plan }: { plan: TripPlan }) {
   const selected = useUi((s) => s.selectedRouteId);
   const store = useUiStoreApi();
   const ordered = [...plan.routes].sort((a, b) => a.rank - b.rank);
-  const reasons = new Map(plan.recommendation.eliminations.map((e) => [e.route_id, eliminationReason(e)]));
+  const byId = new Map(plan.routes.map((r) => [r.id, r]));
+  const winner = plan.recommendation.route_id ? byId.get(plan.recommendation.route_id) : undefined;
+  const reasons = new Map(
+    plan.recommendation.eliminations.map((e) => [e.route_id, eliminationReason(e, byId.get(e.route_id), winner)]),
+  );
   return (
     <section aria-labelledby="routes-heading">
       <h2 id="routes-heading" className={ui.sectionTitle}>
         Route comparison
       </h2>
+      <p className="-mt-1 mb-2.5 text-[13px] text-muted">
+        <strong className="text-ink">Risk score:</strong> the average weather risk per mile, from 0 (clear the whole
+        way) to 4 (No Travel the whole way). Routes are ranked by Severe miles, then High miles, then this score, then
+        time.
+      </p>
       <div role="radiogroup" aria-label="Select a route to inspect" className="flex flex-col gap-2.5">
         {ordered.map((r) => (
           <RouteCard
@@ -93,7 +102,7 @@ function RouteCard({
           <dd>{formatTime(route.arrival_local, route.checkpoints.at(-1)?.timezone ?? plan.origin_timezone)}</dd>
         </div>
         <div>
-          <dt>Avg risk</dt>
+          <dt>Risk score</dt>
           <dd>{formatAverageRisk(route.average_risk)} / 4</dd>
         </div>
       </dl>
@@ -111,7 +120,7 @@ function RouteCard({
         <strong>{status.label}</strong>
         {" · "}
         {m.no_travel > 0 && <>{formatMiles(m.no_travel)} No Travel · </>}
-        {formatMiles(m.severe)} Severe · {formatMiles(m.high)} High
+        {formatMiles(m.severe)} Severe · {formatMiles(m.high)} High · {formatMiles(m.moderate)} Moderate
         {m.unknown > 0 && <> · {formatMiles(m.unknown)} Unknown</>}
       </p>
       {whyNot && <p className="m-0 text-[13px] text-muted">Not chosen: {whyNot}</p>}

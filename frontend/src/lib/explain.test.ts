@@ -59,7 +59,42 @@ describe("explainRecommendation", () => {
 
 it("phrases eliminations", () => {
   expect(eliminationReason({ route_id: "B", criterion: "travel_time", value: 9000, best_value: 7200 })).toBe(
-    "Same risk tier, but slower: 2h 30m vs 2h 00m.",
+    "Weather about the same, but slower: 2h 30m vs 2h 00m.",
   );
   expect(eliminationReason({ route_id: "B", criterion: "tie", value: 0, best_value: 0 })).toMatch(/Identical/);
+});
+
+it("names the bad weather when a faster route loses on risk score", () => {
+  const a = route("A", {
+    duration_s: 36 * 3600,
+    miles: { low: 1901, moderate: 175, high: 0, severe: 0, no_travel: 0, unknown: 0 },
+  });
+  const c = route("C", { duration_s: 40 * 3600 });
+  expect(eliminationReason({ route_id: "A", criterion: "average_risk", value: 0.084, best_value: 0 }, a, c)).toBe(
+    "More bad weather: 175 mi Moderate, against none on Route C (risk score 0.08 vs 0.00). " +
+      "It is 4h 00m faster, but less bad weather comes before time.",
+  );
+});
+
+it("does not claim all routes are equal when one was dropped for weather", () => {
+  const p = plan({
+    routes: [
+      route("A", { miles: { low: 1901, moderate: 175, high: 0, severe: 0, no_travel: 0, unknown: 0 } }),
+      route("B", { duration_s: 41 * 3600 }),
+      route("C", { duration_s: 40 * 3600 }),
+    ],
+  });
+  p.recommendation = {
+    ...p.recommendation,
+    route_id: "C",
+    decided_by: "travel_time",
+    eliminations: [
+      { route_id: "A", criterion: "average_risk", value: 0.084, best_value: 0 },
+      { route_id: "B", criterion: "travel_time", value: 41 * 3600, best_value: 40 * 3600 },
+    ],
+  };
+  const because = explainRecommendation(p).because;
+  expect(because).toBe(
+    "Route A has more bad weather (175 mi Moderate). Routes C and B have about the same weather, and C is the fastest of them (1d 16h vs 1d 17h on B).",
+  );
 });
