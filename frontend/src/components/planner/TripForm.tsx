@@ -43,6 +43,19 @@ export const TripForm = memo(function TripForm({
     setErrors((prev) => ({ ...prev, [k]: undefined }));
   };
 
+  /**
+   * One-click choices (rest breaks, check interval) re-plan straight away when a trip is already on
+   * screen, so the change shows without pressing the button. Text fields still wait for the button,
+   * so typing never fires a search per keystroke. An invalid draft (e.g. a half-typed city) is left
+   * alone: the button will show its errors.
+   */
+  const setAndReplan = <K extends "hoursOfService" | "intervalMi">(k: K, v: TripFormValues[K]) => {
+    set(k, v);
+    if (!initial) return;
+    const { request } = validateForm({ ...values, [k]: v });
+    if (request) onSubmit(request);
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const { errors: errs, request } = validateForm(values);
@@ -137,14 +150,14 @@ export const TripForm = memo(function TripForm({
           legend="Check the weather every"
           options={INTERVALS}
           value={values.intervalMi}
-          onChange={(v) => set("intervalMi", v)}
+          onChange={(v) => setAndReplan("intervalMi", v)}
           format={(v) => `${v} mi`}
         />
         <label className={ui.checkbox}>
           <input
             type="checkbox"
             checked={values.hoursOfService}
-            onChange={(e) => set("hoursOfService", e.target.checked)}
+            onChange={(e) => setAndReplan("hoursOfService", e.target.checked)}
           />
           <span>
             Add the legal driver rest breaks
