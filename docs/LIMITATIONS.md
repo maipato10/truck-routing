@@ -4,6 +4,11 @@ These are known gaps, stated plainly, with what would close each one.
 
 ## Data and providers
 
+- **US trips only, for now.** The place search only suggests US locations, because the spec is US-based (mph, inches,
+  lb and US driver rest rules). Routing, weather, time zones and the map already work worldwide, so expanding is a
+  contained change. ADR-022 lists the steps: widen the search filter, add rest rules per region, and optionally add
+  metric display.
+
 - **The public routing servers are demo-grade.** valhalla1.openstreetmap.de and router.project-osrm.org are rate-limited
   and come with no uptime guarantee. A cold coast-to-coast plan spends about 5 s in routing alone.
   *Fix:* run Valhalla yourself (one Docker image plus the US OSM extract) and point `VALHALLA_URL` at it.

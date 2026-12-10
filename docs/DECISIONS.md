@@ -249,3 +249,30 @@ per-condition layers show the raw weather bands (A21).
 - A failed weather chunk is **partial data**, not an error. The affected checkpoints are Unknown, a warning names how
   many there are, and the rest of the plan stands.
 - One retry with linear backoff is made for 429, 5xx responses and timeouts. 4xx responses are not retried.
+
+## ADR-022 — Geographic scope: US trips for now, built to expand
+
+**Context.** The spec does not name a country, but it is written for the US. Its thresholds are in mph and in/hr, loads
+are in lb, and its example of driver rest rules is US hours-of-service. A worldwide place search also makes type-ahead
+noisy: plain Photon offered "D Alley" streets ahead of Dallas for "Dall".
+
+**Options considered.**
+1. US only.
+2. North America (US, Canada and Mexico).
+3. Worldwide.
+
+**Decision.** US only, for now. Only **the place search** enforces this. Everything else is already global:
+- routing (Valhalla/OSRM run on worldwide OpenStreetMap data);
+- weather (Open-Meteo is global);
+- time zones (looked up from the coordinates);
+- the map.
+
+**Consequences and how to expand.** Supporting more countries later is a small, contained change:
+1. **Place search:** in `backend/providers/photon.py`, widen `US_BBOX` and the `countrycode == "US"` filter in
+   `_is_us`. They could become a setting, such as an env var listing the allowed countries.
+2. **Rest rules:** `backend/domain/eta.py` models US hours of service (a 30-minute break after 8 h, 10 h off after
+   11 h). Other regions have their own rules, for example EU 561/2006, which requires a 45-minute break after 4.5 h and
+   allows 9 h of driving a day. Add one rule set per region and pick it from the origin's country.
+3. **Units:** the risk thresholds stay as the spec defines them. For metric users, convert km/h and mm/h for display
+   only, in `frontend/src/lib/format.ts`.
+4. **Truck routing:** the public Valhalla server already covers the world, with the same 1,500 km limit (ADR-002).
