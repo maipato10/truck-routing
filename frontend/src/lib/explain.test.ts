@@ -59,7 +59,7 @@ describe("explainRecommendation", () => {
 
 it("phrases eliminations", () => {
   expect(eliminationReason({ route_id: "B", criterion: "travel_time", value: 9000, best_value: 7200 })).toBe(
-    "Weather about the same, but slower: 2h 30m vs 2h 00m.",
+    "The weather is about as safe as on the recommended route, but this route takes longer: 2h 30m, against 2h 00m on the recommended route.",
   );
   expect(eliminationReason({ route_id: "B", criterion: "tie", value: 0, best_value: 0 })).toMatch(/Identical/);
 });

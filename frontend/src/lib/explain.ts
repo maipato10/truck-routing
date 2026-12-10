@@ -42,7 +42,11 @@ export function badWeather(route: Route): string | null {
 export function eliminationReason(e: Elimination, route?: Route, winner?: Route): string {
   if (e.criterion === "tie") return "Identical risk and time to the recommended route; listed order kept.";
   if (e.criterion === "travel_time") {
-    return `Weather about the same, but slower: ${value(e.criterion, e.value)} vs ${value(e.criterion, e.best_value)}.`;
+    const other = winner ? `Route ${winner.id}` : "the recommended route";
+    return (
+      `The weather is about as safe as on ${other}, but this route takes longer: ` +
+      `${value(e.criterion, e.value)}, against ${value(e.criterion, e.best_value)} on ${other}.`
+    );
   }
   if (e.criterion === "average_risk" && route && winner) {
     const faster =
