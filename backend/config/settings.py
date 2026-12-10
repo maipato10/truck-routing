@@ -23,7 +23,7 @@ if not SECRET_KEY:
         raise RuntimeError("DJANGO_SECRET_KEY must be set in production")
     SECRET_KEY = "dev-only-insecure-key"
 
-ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
@@ -82,6 +82,8 @@ if not DEBUG:
 # --- Providers (ADR-001..003) ---------------------------------------------------------------
 # "live" talks to the real APIs. "fixture" serves deterministic synthetic data (tests, e2e, demo).
 PROVIDER_MODE = os.environ.get("PROVIDER_MODE", "live")
+# Optional weather override: "open-meteo" | "fixture" | "disabled" (simulates a missing API key).
+WEATHER_PROVIDER = os.environ.get("WEATHER_PROVIDER", "")
 VALHALLA_URL = os.environ.get("VALHALLA_URL", "https://valhalla1.openstreetmap.de")
 OSRM_URL = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
 PHOTON_URL = os.environ.get("PHOTON_URL", "https://photon.komoot.io")

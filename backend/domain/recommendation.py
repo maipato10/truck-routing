@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Literal
 
 from domain.risk import RiskLevel
 from domain.units import meters_to_miles
@@ -88,9 +89,14 @@ def summarize(
     return RouteRiskSummary(miles, unknown, total, duration_s, avg, ranking_avg)
 
 
+CriterionKey = Literal[
+    "no_travel_miles", "severe_miles", "high_miles", "average_risk", "travel_time", "tie"
+]
+
+
 @dataclass(frozen=True, slots=True)
 class Criterion:
-    key: str
+    key: CriterionKey
     label: str
     tolerance: float
     value: Callable[[RouteRiskSummary], float]
@@ -110,7 +116,7 @@ class Elimination:
     """Why a route was not recommended: it lost at `criterion`."""
 
     route_index: int
-    criterion: str  # a Criterion.key, or "tie" when identical to the winner on every criterion
+    criterion: CriterionKey  # "tie" when identical to the winner on every criterion
     value: float
     best_value: float
 
@@ -118,13 +124,13 @@ class Elimination:
 @dataclass(frozen=True, slots=True)
 class Ranking:
     order: tuple[int, ...]  # route indices, best first
-    winner_decided_by: str  # criterion that left only the winner standing, or "tie"
+    winner_decided_by: CriterionKey  # criterion that left only the winner standing
     eliminations: tuple[Elimination, ...]  # one per non-winning route
 
 
 def _select(
     indices: list[int], summaries: Sequence[RouteRiskSummary]
-) -> tuple[int, str, list[Elimination]]:
+) -> tuple[int, CriterionKey, list[Elimination]]:
     alive = list(indices)
     eliminated: list[Elimination] = []
     for c in CRITERIA:
@@ -146,7 +152,7 @@ def rank(summaries: Sequence[RouteRiskSummary]) -> Ranking:
         raise ValueError("no routes to rank")
     remaining = list(range(len(summaries)))
     order: list[int] = []
-    first_decided_by = "tie"
+    first_decided_by: CriterionKey = "tie"
     first_eliminations: list[Elimination] = []
     while remaining:
         winner, decided_by, elims = _select(remaining, summaries)
