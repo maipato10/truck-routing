@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored at build time (scripts/copy-maplibre-worker.mjs) and generated from OpenAPI.
+    "public/**",
+    "src/api/schema.gen.ts",
+    "playwright-report/**",
+    "test-results/**",
   ]),
 ]);
 
