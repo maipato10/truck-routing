@@ -129,6 +129,10 @@
   width: 18px;
   height: 18px;
 }
+.clear {
+  width: 100%;
+  margin-top: -4px;
+}
 .submit {
   width: 100%;
   min-height: 44px;

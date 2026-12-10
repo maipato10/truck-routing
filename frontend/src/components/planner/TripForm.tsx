@@ -24,10 +24,13 @@ import styles from "./planner.module.css";
 export const TripForm = memo(function TripForm({
   initial,
   onSubmit,
+  onClear,
   busy,
 }: {
   initial: TripRequest | null;
   onSubmit: (req: TripRequest) => void;
+  /** Empties the form and removes the trip from the map. */
+  onClear: () => void;
   busy: boolean;
 }) {
   const [values, setValues] = useState<TripFormValues>(() => (initial ? formFromRequest(initial) : emptyForm()));
@@ -129,6 +132,24 @@ export const TripForm = memo(function TripForm({
       <Button type="submit" variant="primary" disabled={busy} className={styles.submit}>
         {busy ? "Planning…" : "Find safest route"}
       </Button>
+      {(initial || values.origin || values.destination) && (
+        <Button
+          type="button"
+          variant="ghost"
+          className={styles.clear}
+          onClick={() => {
+            // Already on an empty URL (only drafts typed): reset locally; otherwise the URL change remounts us.
+            if (!initial) {
+              setValues(emptyForm());
+              setErrors({});
+              setSwapGeneration((g) => g + 1);
+            }
+            onClear();
+          }}
+        >
+          Clear trip
+        </Button>
+      )}
     </form>
   );
 });

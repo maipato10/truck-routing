@@ -16,5 +16,7 @@ export function useTripParams() {
     (req: TripRequest) => router.push(`${pathname}?${paramsFromRequest(req).toString()}`, { scroll: false }),
     [router, pathname],
   );
-  return { request, submit };
+  /** Back to an empty planner (also a history entry, so Back restores the trip). */
+  const clear = useCallback(() => router.push(pathname, { scroll: false }), [router, pathname]);
+  return { request, submit, clear };
 }

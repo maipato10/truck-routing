@@ -97,6 +97,14 @@ test("search → 3 routes → recommendation → slider → navigate away and ba
   await expect(page.getByRole("slider")).toHaveValue("0");
   const canvases = await page.locator("canvas.maplibregl-canvas").count();
   expect(canvases).toBe(1); // old maps were removed, not leaked
+
+  // --- Clear trip empties the form and the map; Back restores the trip
+  await page.getByRole("button", { name: "Clear trip" }).click();
+  await expect(page.getByRole("heading", { name: "Plan a weather-safe trip" })).toBeVisible();
+  await expect(page.locator("[data-testid^=route-card-]")).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Origin" })).toHaveValue("");
+  await page.goBack();
+  await expect(page.locator("[data-testid^=route-card-]")).toHaveCount(3);
   expect(consoleErrors).toEqual([]);
 });
 

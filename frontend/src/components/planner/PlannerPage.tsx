@@ -30,7 +30,7 @@ const TripMap = dynamic(loadMap, {
  * URL = the trip request · react-query = the plan · UI store = selection, slider, layer · form = drafts.
  */
 export function PlannerPage() {
-  const { request, submit } = useTripParams();
+  const { request, submit, clear } = useTripParams();
   const query = useTripPlan(request);
   const [store] = useState(createUiStore);
   const plan = query.data ?? null;
@@ -46,7 +46,7 @@ export function PlannerPage() {
       <div className={styles.layout}>
         <aside className={styles.panel} aria-label="Trip planner">
           <div className={styles.formBlock} onFocusCapture={() => void loadMap()}>
-            <TripForm key={formKey} initial={request} onSubmit={submit} busy={query.isFetching} />
+            <TripForm key={formKey} initial={request} onSubmit={submit} onClear={clear} busy={query.isFetching} />
           </div>
           <div className={styles.decision}>
             {!request && <EmptyState />}
