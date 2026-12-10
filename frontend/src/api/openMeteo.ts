@@ -106,7 +106,7 @@ async function fetchChunk(
     requests++;
     let res: Response;
     try {
-      res = await fetch(`${base}/v1/forecast?${params}`, { signal });
+      res = await fetch(`${base}/v1/forecast?${params}`, { signal, referrerPolicy: "no-referrer" });
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") throw err;
       continue; // network error: retry once

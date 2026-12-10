@@ -44,7 +44,9 @@ async function search(q: string, limit: number, layers: string[] | null, signal?
   for (const layer of layers ?? []) params.append("layer", layer);
   let res: Response;
   try {
-    res = await fetch(`${PHOTON_URL}/api/?${params}`, { signal });
+    // No Referer: Photon refuses requests whose Referer is a *.vercel.app site (403), and it does
+    // not need to know which page asked. The CORS Origin header is still sent and accepted.
+    res = await fetch(`${PHOTON_URL}/api/?${params}`, { signal, referrerPolicy: "no-referrer" });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
     throw new PlaceSearchError("Place search is unavailable. Check your connection.");

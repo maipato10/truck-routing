@@ -26,7 +26,8 @@ it("searches cities first, then every layer if nothing is found", async () => {
   const urls: URL[] = [];
   vi.stubGlobal(
     "fetch",
-    vi.fn((url: string) => {
+    vi.fn((url: string, init?: RequestInit) => {
+      expect(init?.referrerPolicy).toBe("no-referrer"); // Photon refuses *.vercel.app referrers
       urls.push(new URL(url));
       const features = urls.length === 1 ? [] : [feature("Port of Houston")];
       return Promise.resolve(new Response(JSON.stringify({ features })));
