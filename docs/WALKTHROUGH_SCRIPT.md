@@ -72,8 +72,8 @@ spec."
 
 ### 5:30 — Performance and robustness (60 s)
 
-- The "Data sources & performance" panel shows the external calls, cache hits and the forecast lattice for this
-  search. In live mode, Chicago → St. Louis costs 3 calls cold and 0 cached. "Naive would be about 20,000 weather calls
+- The "Where this data comes from" panel says, in plain words, which road and weather services were used, how many
+  requests this search made and how many forecasts came from a recent search. In live mode, Chicago → St. Louis costs 3 calls cold and 0 cached. "Naive would be about 20,000 weather calls
   coast to coast. This is 5." (See the PERFORMANCE.md table.)
 - Change the destination mid-request: the old request is **aborted** (Network tab shows it cancelled). "Stale results
   can never render. There's an e2e test for that."

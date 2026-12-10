@@ -27,7 +27,7 @@ characters, and is cached for 24 h on the server.
 burst, which Open-Meteo answered with **429** on about half of the chunks. **After:** 417 locations and 0 failures.
 
 Every plan response includes `meta.external_calls`, giving the calls by provider, the weather locations requested and
-the cache hits. The UI shows these under "Data sources & performance".
+the cache hits. The UI explains them in plain words under "Where this data comes from".
 
 ## 2. Backend latency: cold vs cached (live providers)
 

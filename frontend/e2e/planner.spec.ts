@@ -94,7 +94,7 @@ test("search → 3 routes → recommendation → slider → navigate away and ba
 
   // --- selecting another route updates the checkpoint table
   await page.getByTestId("route-card-C").click();
-  await expect(page.getByText(/Checkpoints on Route C/)).toBeVisible();
+  await expect(page.getByText(/Weather every \d+ mi on Route C/)).toBeVisible();
 
   // --- navigate away and back repeatedly: plan from cache, no errors
   const tripUrl = page.url();

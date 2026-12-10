@@ -1,14 +1,24 @@
 "use client";
 
-import type { TripPlan } from "@/api/types";
+import type { Checkpoint, TripPlan } from "@/api/types";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { formatRate, formatTime } from "@/lib/format";
 import { useUi, useUiStoreApi } from "@/state/uiStore";
 import * as ui from "./styles";
 
+/** "Wind 9 mph, gusts 19 · Rain 0.12 in/h": rain and snow only when there is some. */
+function weatherLine(c: Checkpoint): string {
+  const w = c.conditions;
+  if (!w) return "No forecast for this time";
+  const parts = [`Wind ${w.wind_mph?.toFixed(0) ?? "n/a"} mph, gusts ${w.gust_mph?.toFixed(0) ?? "n/a"}`];
+  if (w.rain_in_hr) parts.push(`Rain ${formatRate(w.rain_in_hr, "in/h")}`);
+  if (w.snow_in_hr) parts.push(`Snow ${formatRate(w.snow_in_hr, "in/h")}`);
+  return parts.join(" · ");
+}
+
 /**
- * Table view of the selected route's checkpoints: the accessible equivalent of the map markers,
- * and a keyboard path to them ("Show" focuses the checkpoint on the map).
+ * The selected route's checkpoints as a list that fits the side panel (no sideways scrolling):
+ * the accessible equivalent of the map markers, and a keyboard path to them ("Show on map").
  */
 export function CheckpointTable({ plan }: { plan: TripPlan }) {
   const selectedId = useUi((s) => s.selectedRouteId);
@@ -18,54 +28,35 @@ export function CheckpointTable({ plan }: { plan: TripPlan }) {
   return (
     <details className={ui.details}>
       <summary>
-        Checkpoints on Route {route.id} ({route.checkpoints.length}, every {plan.interval_mi} mi)
+        Weather every {plan.interval_mi} mi on Route {route.id} ({route.checkpoints.length} points)
       </summary>
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full border-collapse text-[13px] [&_:is(th,td)]:border-b [&_:is(th,td)]:border-surface-2 [&_:is(th,td)]:px-1.5 [&_:is(th,td)]:py-1 [&_:is(th,td)]:text-left [&_:is(th,td)]:align-top [&_:is(th,td)]:whitespace-nowrap">
-          <thead>
-            <tr>
-              <th scope="col">Mile</th>
-              <th scope="col">ETA (local)</th>
-              <th scope="col">Risk</th>
-              <th scope="col">Wind / gust</th>
-              <th scope="col">Rain</th>
-              <th scope="col">Snow</th>
-              <th scope="col">Why</th>
-              <th scope="col">
-                <span className="sr-only">Map</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {route.checkpoints.map((c) => (
-              <tr key={c.index}>
-                <td>{c.distance_mi.toFixed(0)}</td>
-                <td>{formatTime(c.eta_local, c.timezone)}</td>
-                <td>
-                  <RiskBadge level={c.level} />
-                </td>
-                <td>
-                  {c.conditions
-                    ? `${c.conditions.wind_mph?.toFixed(0) ?? "n/a"} / ${c.conditions.gust_mph?.toFixed(0) ?? "n/a"} mph`
-                    : "n/a"}
-                </td>
-                <td>{formatRate(c.conditions?.rain_in_hr, "in/h")}</td>
-                <td>{formatRate(c.conditions?.snow_in_hr, "in/h")}</td>
-                <td className="min-w-45 whitespace-normal!">{c.reasons.join("; ") || "Calm"}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="cursor-pointer border-0 bg-transparent p-0 text-accent underline"
-                    onClick={() => store.set({ focusedCheckpoint: { routeId: route.id, index: c.index } })}
-                  >
-                    Show<span className="sr-only"> mile {c.distance_mi.toFixed(0)} on map</span>
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <p className="mt-1.5 mb-0 text-[13px] text-muted">
+        The forecast at the time the truck reaches each point. Times are local to each point.
+      </p>
+      <ol className="m-0 mt-2 list-none p-0">
+        {route.checkpoints.map((c) => (
+          <li key={c.index} className="border-t border-surface-2 py-1.5 first:border-t-0">
+            <div className="flex items-center gap-2">
+              <RiskBadge level={c.level} />
+              <span className="min-w-0 flex-1 text-sm tabular-nums">
+                <strong>Mile {c.distance_mi.toFixed(0)}</strong>
+                <span className="text-muted"> · {formatTime(c.eta_local, c.timezone)}</span>
+              </span>
+              <button
+                type="button"
+                className="flex-none cursor-pointer border-0 bg-transparent p-0 text-[13px] text-accent underline"
+                onClick={() => store.set({ focusedCheckpoint: { routeId: route.id, index: c.index } })}
+              >
+                Show<span className="sr-only"> mile {c.distance_mi.toFixed(0)}</span> on map
+              </button>
+            </div>
+            <div className="mt-0.5 text-[13px] text-muted">
+              {weatherLine(c)}
+              {c.reasons.length > 0 && <span className="font-semibold text-ink"> · {c.reasons.join("; ")}</span>}
+            </div>
+          </li>
+        ))}
+      </ol>
     </details>
   );
 }

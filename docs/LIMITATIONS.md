@@ -27,7 +27,7 @@ These are known gaps, stated plainly, with what would close each one.
   forecast, so departures are capped at 5 days ahead. Forecast skill beyond 3 days is low anyway.
 - **Coarse weather on cross-country trips.** To stay within the free-tier budget (ADR-018), checkpoints on very long
   trips snap to a 0.5° lattice, so a checkpoint can sit up to about 28 km from its weather point. The heatmap uses 1.0°
-  cells. The lattice used appears in the "Data sources" panel. A paid Open-Meteo key (`OPEN_METEO_API_KEY`) allows a
+  cells. The lattice used is in each plan response (`meta.weather_lattice_deg`). A paid Open-Meteo key (`OPEN_METEO_API_KEY`) allows a
   finer budget.
 
 ## Model

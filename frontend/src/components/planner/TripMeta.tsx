@@ -1,34 +1,52 @@
 import type { TripPlan } from "@/api/types";
 import * as ui from "./styles";
 
-/** Data provenance and the per-search API budget: what the search cost and how fresh it is. */
+/** Plain name of the road planner(s) used, from the API's provider id ("valhalla", "osrm", "valhalla+osrm"). */
+function routingName(provider: string): string {
+  const truck = provider.includes("valhalla");
+  const general = provider.includes("osrm");
+  if (provider.includes("fixture")) return "built-in demo roads (offline demo mode)";
+  if (truck && general) return "the Valhalla truck planner, with the OSRM general road planner as backup";
+  if (truck) return "the Valhalla truck planner (checks truck restrictions)";
+  if (general) return "the OSRM general road planner (does not check truck restrictions)";
+  return provider;
+}
+
+function weatherName(provider: string): string {
+  if (provider.includes("fixture")) return "built-in demo weather (offline demo mode)";
+  if (provider === "open-meteo") return "Open-Meteo hourly forecasts";
+  return provider;
+}
+
+const plural = (n: number, word: string) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
+
+/**
+ * Where the data came from and what this search cost, in plain words. The exact numbers are kept
+ * so a reviewer can check the API budget (docs/PERFORMANCE.md), but each one says what it means.
+ */
 export function TripMeta({ plan }: { plan: TripPlan }) {
   const m = plan.meta;
   const c = m.external_calls;
+  const seconds = ((m.timings_ms.total ?? 0) / 1000).toFixed(1);
+  const merged = c.weather_points_before_dedup - c.weather_points_after_dedup;
   return (
     <details className={ui.details}>
-      <summary>Data sources &amp; performance</summary>
-      <ul className={`${ui.warnings} mt-2`}>
+      <summary>Where this data comes from</summary>
+      <ul className={`${ui.warnings} mt-2 space-y-1`}>
+        <li>Roads: {routingName(m.routing_provider)}.</li>
+        <li>Weather: {weatherName(m.weather_provider)}.</li>
         <li>
-          Routing: {m.routing_provider} · Weather: {m.weather_provider} (hourly, forecast lattice{" "}
-          {m.weather_lattice_deg}°)
+          Weather was checked at {plural(c.weather_points_after_dedup, "place")} along the three routes
+          {merged > 0 && <> (where routes share a road, the same place is only checked once)</>}.{" "}
+          {c.weather_cache_hits > 0 &&
+            `${plural(c.weather_cache_hits, "forecast")} came from a recent search, so they did not have to be downloaded again.`}
         </li>
         <li>
-          External calls: {c.total} (
-          {Object.entries(c.by_provider)
-            .map(([k, v]) => `${k} ${v}`)
-            .join(", ") || "all cached"}
-          ){c.failed > 0 && `, ${c.failed} failed`}
+          This search made {c.total === 0 ? "no requests" : plural(c.total, "request")} to outside services
+          {c.failed > 0 && <>, and {c.failed} of them failed</>}
+          {c.total === 0 && ": everything was already saved from a recent search"}. It took {seconds} seconds.
         </li>
-        <li>
-          Forecast points: {c.weather_points_before_dedup} sampled → {c.weather_points_after_dedup} unique →{" "}
-          {c.weather_cache_hits} from cache
-        </li>
-        <li>
-          Server time: {Math.round(m.timings_ms.total ?? 0)} ms (routing {Math.round(m.timings_ms.routing ?? 0)},
-          weather {Math.round(m.timings_ms.weather ?? 0)}, risk {Math.round(m.timings_ms.compute ?? 0)})
-        </li>
-        <li>Times are shown in each place&apos;s local zone; departure is in {plan.origin_timezone}.</li>
+        <li>Each time is shown in that place&apos;s own time zone. The departure is in {plan.origin_timezone} time.</li>
       </ul>
     </details>
   );
