@@ -1,0 +1,31 @@
+# Render Blueprint for the Django API (+ Redis cache). The frontend deploys to Vercel.
+services:
+  - type: web
+    name: truck-routing-api
+    runtime: python
+    rootDir: backend
+    plan: starter
+    buildCommand: pip install uv && uv sync --frozen --no-dev
+    startCommand: uv run gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --threads 8 --timeout 60
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DJANGO_ENV
+        value: production
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: .onrender.com
+      - key: PROVIDER_MODE
+        value: live
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: truck-routing-cache
+          property: connectionString
+  - type: keyvalue
+    name: truck-routing-cache
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru

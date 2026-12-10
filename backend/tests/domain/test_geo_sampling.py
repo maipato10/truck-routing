@@ -77,6 +77,11 @@ def test_checkpoint_count(total_mi: float, interval_mi: float, expected: int) ->
     assert ds[-1] == pytest.approx(miles_to_meters(total_mi))
 
 
+def test_microscopic_route_still_has_origin_and_destination() -> None:
+    # Found by Hypothesis: D = 6e-5 m used to yield a single checkpoint with a 0 m stretch.
+    assert checkpoint_distances(6.1e-5, 16093.44) == [0.0, 6.1e-5]
+
+
 def test_float_noise_does_not_add_a_micro_checkpoint() -> None:
     ds = checkpoint_distances(3 * 1000.0 + 1e-10, 1000.0)
     assert len(ds) == 4
@@ -89,7 +94,7 @@ def test_float_noise_does_not_add_a_micro_checkpoint() -> None:
 )
 def test_property_count_and_spacing(total: float, interval: float) -> None:
     ds = checkpoint_distances(total, interval)
-    assert len(ds) == math.ceil(total / interval - 1e-9) + 1
+    assert len(ds) == max(1, math.ceil(total / interval - 1e-9)) + 1
     gaps = [b - a for a, b in itertools.pairwise(ds)]
     assert all(g == pytest.approx(interval) for g in gaps[:-1])
     assert 0 < gaps[-1] <= interval + 1e-6

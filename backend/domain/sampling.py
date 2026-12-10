@@ -29,7 +29,7 @@ def checkpoint_distances(total_m: float, interval_m: float) -> list[float]:
         raise ValueError("interval must be positive")
     if total_m <= 0:
         return [0.0]
-    n = math.ceil(total_m / interval_m - _EPS)
+    n = max(1, math.ceil(total_m / interval_m - _EPS))  # any D > 0 has origin AND destination
     return [k * interval_m for k in range(n)] + [total_m]
 
 
