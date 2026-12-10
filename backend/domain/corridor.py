@@ -11,7 +11,10 @@ The smallest size whose cell count is <= max_cells wins. That bounds weather cal
 length (coast to coast gets coarser cells, a 100-mile trip gets 0.1°).
 
 Complexity per attempt: O(S · r²) where S = route samples (spacing ≤ half a cell) and r = buffer
-radius in cells. The ladder is short (8 rungs) and S shrinks as cells grow.
+radius in cells. Both grow as cells shrink (∝ 1/c³ overall), so blindly trying 0.1° first on a
+coast-to-coast trip costs ~1M haversines (≈0.5 s). Instead the coarsest rung is computed first
+(cheap) and the cell count of finer rungs is predicted from area scaling, n(c) ≈ n(c_max)·(c_max/c)².
+Rungs predicted to be far over budget are skipped, and the first plausible one is verified exactly.
 """
 
 from __future__ import annotations
@@ -43,7 +46,7 @@ def corridor_buffer_m(origin: LatLon, destination: LatLon) -> float:
     return min(80_000.0, max(25_000.0, 0.06 * haversine_m(origin, destination)))
 
 
-def _cells_for(
+def cells_within(
     routes: Sequence[Sequence[LatLon]], cell: float, buffer_m: float
 ) -> set[tuple[int, int]]:
     out: set[tuple[int, int]] = set()
@@ -70,10 +73,19 @@ def build_corridor(
 ) -> CorridorGrid:
     if max_cells < 1:
         raise ValueError("max_cells must be >= 1")
-    cells: set[tuple[int, int]] = set()
-    cell = CELL_LADDER_DEG[-1]
+    coarsest = CELL_LADDER_DEG[-1]
+    coarse_cells = cells_within(routes, coarsest, buffer_m)
+    cells: set[tuple[int, int]] = coarse_cells
+    cell = coarsest
     for cell in CELL_LADDER_DEG:
-        cells = _cells_for(routes, cell, buffer_m)
+        if cell == coarsest:
+            cells = coarse_cells
+        else:
+            # Area scaling over-predicts slightly (edge cells); 0.7 keeps borderline rungs in play.
+            predicted = len(coarse_cells) * (coarsest / cell) ** 2 * 0.7
+            if predicted > max_cells:
+                continue
+            cells = cells_within(routes, cell, buffer_m)
         if len(cells) <= max_cells:
             break
     else:

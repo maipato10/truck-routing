@@ -16,8 +16,11 @@ import { TripMeta } from "./TripMeta";
 import { Alert } from "@/components/ui/Alert";
 import styles from "./planner.module.css";
 
-// MapLibre touches `window` on import: client-only, and split out of the initial bundle.
-const TripMap = dynamic(() => import("@/components/map/TripMap"), {
+// MapLibre (~1 MB) touches `window` on import: client-only, split out of the initial bundle, and
+// only loaded once there is a trip to show. Focusing the form preloads it, so it is ready by the
+// time the first plan arrives (docs/PERFORMANCE.md: home-page TBT).
+const loadMap = () => import("@/components/map/TripMap");
+const TripMap = dynamic(loadMap, {
   ssr: false,
   loading: () => <div className={styles.mapPlaceholder}>Loading map…</div>,
 });
@@ -42,7 +45,7 @@ export function PlannerPage() {
     <UiStoreContext.Provider value={store}>
       <div className={styles.layout}>
         <aside className={styles.panel} aria-label="Trip planner">
-          <div className={styles.formBlock}>
+          <div className={styles.formBlock} onFocusCapture={() => void loadMap()}>
             <TripForm key={formKey} initial={request} onSubmit={submit} busy={query.isFetching} />
           </div>
           <div className={styles.decision}>
@@ -71,7 +74,13 @@ export function PlannerPage() {
           </div>
         </aside>
         <section className={styles.mapArea} aria-label="Map">
-          <TripMap plan={plan} />
+          {request ? (
+            <TripMap plan={plan} />
+          ) : (
+            <div className={styles.mapPlaceholder}>
+              <p>Routes, risk checkpoints and the 0–48 h corridor forecast appear here.</p>
+            </div>
+          )}
           {plan && (
             <div className={styles.mapOverlay}>
               <HeatmapControls plan={plan} />

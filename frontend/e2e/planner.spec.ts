@@ -14,8 +14,12 @@ test("search → 3 routes → recommendation → slider → navigate away and ba
   page.on("pageerror", (e) => consoleErrors.push(e.message));
 
   await page.goto("/");
-  // The map canvas only exists after hydration, so the form submit is now handled by React.
-  await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
+  // Wait for hydration: the combobox only gets suggestions once React handles input.
+  await expect(async () => {
+    await page.getByRole("combobox", { name: "Origin" }).fill("Chic");
+    await expect(page.getByRole("option", { name: /Chicago/ })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+  await page.getByRole("combobox", { name: "Origin" }).fill("");
   await expect(page.getByRole("heading", { name: "Plan a weather-safe trip" })).toBeVisible();
 
   // --- form validation: nothing chosen yet

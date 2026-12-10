@@ -36,7 +36,14 @@
   display: grid;
   place-items: center;
   height: 100%;
+  min-height: 360px;
+  padding: 24px;
+  text-align: center;
   color: var(--text-secondary);
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 3%) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(rgb(0 0 0 / 3%) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--surface-2);
 }
 .mapOverlay {
   position: absolute;
