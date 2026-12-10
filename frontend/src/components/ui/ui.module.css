@@ -164,3 +164,20 @@
     transform: rotate(360deg);
   }
 }
+
+/* Prominent "back" link: a button-sized target, easy to find and tap. */
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.backLink:hover {
+  filter: brightness(1.1);
+}

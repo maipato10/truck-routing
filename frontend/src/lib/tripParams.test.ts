@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultDeparture,
   emptyForm,
+  loadError,
   paramsFromRequest,
   requestFromParams,
   requestKey,
@@ -63,4 +64,17 @@ describe("validateForm", () => {
 it("defaults departure to the next full hour", () => {
   expect(defaultDeparture(new Date(2026, 11, 10, 14, 37))).toBe("2026-12-10T15:00");
   expect(defaultDeparture(new Date(2026, 11, 31, 23, 5))).toBe("2027-01-01T00:00");
+});
+
+describe("load weight is checked as the user types", () => {
+  it("accepts 0 to 80,000 lb, with or without commas", () => {
+    expect(loadError("0")).toBeUndefined();
+    expect(loadError("80,000")).toBeUndefined();
+  });
+  it("explains what is wrong", () => {
+    expect(loadError("40000000")).toBe("The load must be between 0 and 80,000 lb. 40,000,000 lb is too heavy.");
+    expect(loadError("-5")).toMatch(/too low/);
+    expect(loadError("abc")).toBe("Enter the load weight in pounds (numbers only).");
+    expect(loadError("")).toBe("Enter the load weight in pounds (numbers only).");
+  });
 });

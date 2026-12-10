@@ -8,6 +8,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
   INTERVALS,
   emptyForm,
+  loadError,
   formFromRequest,
   validateForm,
   type FormErrors,
@@ -115,7 +116,10 @@ export const TripForm = memo(function TripForm({
             inputMode="numeric"
             className={inputClass}
             value={values.loadLb}
-            onChange={(e) => set("loadLb", e.target.value)}
+            onChange={(e) => {
+              set("loadLb", e.target.value);
+              setErrors((prev) => ({ ...prev, loadLb: loadError(e.target.value) }));
+            }}
             aria-invalid={Boolean(errors.loadLb)}
             aria-describedby={describedBy("load", errors.loadLb, "The cargo only, not the truck (up to 80,000)")}
             required

@@ -107,6 +107,19 @@ export function formFromRequest(req: TripRequest): TripFormValues {
   };
 }
 
+function parseLoad(text: string): number {
+  return Number(text.replace(/[,\s]/g, ""));
+}
+
+/** Checked on every keystroke and on submit, so a wrong load is flagged immediately. */
+export function loadError(text: string): string | undefined {
+  const load = parseLoad(text);
+  if (text.trim() === "" || !Number.isFinite(load)) return "Enter the load weight in pounds (numbers only).";
+  if (load < 0 || load > MAX_LOAD_LB)
+    return `The load must be between 0 and ${MAX_LOAD_LB.toLocaleString("en-US")} lb. ${load.toLocaleString("en-US")} lb is too ${load < 0 ? "low" : "heavy"}.`;
+  return undefined;
+}
+
 export function validateForm(v: TripFormValues): { errors: FormErrors; request: TripRequest | null } {
   const errors: FormErrors = {};
   if (!v.origin) errors.origin = "Choose a start from the suggestions.";
@@ -120,10 +133,9 @@ export function validateForm(v: TripFormValues): { errors: FormErrors; request: 
     errors.destination = "The destination must be different from the start.";
   }
   if (!DEPARTURE_RE.test(v.departureLocal)) errors.departureLocal = "Enter a departure date and time.";
-  const load = Number(v.loadLb.replace(/[,\s]/g, ""));
-  if (v.loadLb.trim() === "" || !Number.isFinite(load)) errors.loadLb = "Enter the load weight in pounds.";
-  else if (load < 0 || load > MAX_LOAD_LB)
-    errors.loadLb = `Load must be between 0 and ${MAX_LOAD_LB.toLocaleString("en-US")} lb.`;
+  const loadErr = loadError(v.loadLb);
+  if (loadErr) errors.loadLb = loadErr;
+  const load = parseLoad(v.loadLb);
   if (Object.keys(errors).length > 0 || !v.origin || !v.destination) return { errors, request: null };
   return {
     errors,

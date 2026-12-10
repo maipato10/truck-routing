@@ -29,7 +29,11 @@ test("search → 3 routes → recommendation → slider → navigate away and ba
   // --- search
   await choosePlace(page, "Start", "Chic", /Chicago/);
   await choosePlace(page, "Destination", "Denv", /Denver/);
+  // The load is checked while typing, before any submit.
+  await page.getByLabel("Load weight (lb)").fill("40000000");
+  await expect(page.getByText("40,000,000 lb is too heavy", { exact: false })).toBeVisible();
   await page.getByLabel("Load weight (lb)").fill("45000");
+  await expect(page.getByText("too heavy", { exact: false })).toHaveCount(0);
   await page.getByRole("radio", { name: "10 mi" }).check();
   await page.getByRole("button", { name: "Find safest route" }).click();
 
@@ -89,7 +93,9 @@ test("search → 3 routes → recommendation → slider → navigate away and ba
   for (let i = 0; i < 10; i++) {
     await page.getByRole("link", { name: "How risk is scored" }).click();
     await expect(page.getByRole("heading", { name: "How risk is scored" })).toBeVisible();
-    await page.goBack();
+    // Alternate between the browser's Back and the page's own "Back to your trip" button.
+    if (i % 2 === 0) await page.goBack();
+    else await page.getByRole("link", { name: "← Back to your trip" }).first().click();
     await expect(page.locator("[data-testid^=route-card-]")).toHaveCount(3);
   }
   expect(page.url()).toBe(tripUrl);

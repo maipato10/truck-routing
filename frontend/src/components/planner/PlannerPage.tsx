@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { HeatmapControls } from "@/components/planner/HeatmapControls";
 import { useTripParams } from "@/hooks/useTripParams";
 import { useTripPlan } from "@/hooks/useTripPlan";
-import { requestKey } from "@/lib/tripParams";
+import { rememberTrip } from "@/lib/lastTrip";
+import { paramsFromRequest, requestKey } from "@/lib/tripParams";
 import { UiStoreContext, createUiStore } from "@/state/uiStore";
 import { CheckpointTable } from "./CheckpointTable";
 import { RecommendationBanner } from "./RecommendationBanner";
@@ -39,6 +40,9 @@ export function PlannerPage() {
   useEffect(() => {
     store.resetForSearch(plan ? (plan.recommendation.route_id ?? plan.routes[0]?.id ?? null) : null);
   }, [plan, store]);
+
+  // Remember this trip for "Back to your trip" on other pages.
+  useEffect(() => rememberTrip(request ? paramsFromRequest(request).toString() : ""), [request]);
 
   const formKey = request ? requestKey(request) : "empty";
   return (

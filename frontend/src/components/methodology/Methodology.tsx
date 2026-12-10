@@ -1,12 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { fetchRules } from "@/api/client";
 import type { Rules } from "@/api/types";
 import { Spinner } from "@/components/ui/Alert";
 import { RiskBadge } from "@/components/ui/RiskBadge";
 import { RISK_LEVELS } from "@/lib/risk";
+import { BackToTrip } from "@/components/ui/BackToTrip";
 import styles from "./methodology.module.css";
 
 /** Renders the rule tables from the API (/api/rules): the backend is the single source of truth. */
@@ -14,6 +14,7 @@ export function Methodology() {
   const rules = useQuery({ queryKey: ["rules"], queryFn: ({ signal }) => fetchRules(signal), staleTime: Infinity });
   return (
     <article className={styles.page}>
+      <BackToTrip />
       <h1>How risk is scored</h1>
       <p>
         Every checkpoint is classified from the forecast at the truck&apos;s ETA. The worst of wind, rain and snow sets
@@ -36,7 +37,7 @@ export function Methodology() {
         tied and compared on the next one.
       </p>
       <p>
-        <Link href="/">Back to the planner</Link>
+        <BackToTrip />
       </p>
     </article>
   );
