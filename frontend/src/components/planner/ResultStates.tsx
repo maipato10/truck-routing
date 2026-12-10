@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { ApiRequestError } from "@/api/client";
 import { Alert, Spinner } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -15,14 +18,24 @@ export function EmptyState() {
   );
 }
 
+/** After this long, say why: on a free host the API may be waking up, which takes up to a minute. */
+const SLOW_MS = 10_000;
+
 export function LoadingState() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <div className="flex items-start gap-3" role="status" aria-live="polite">
       <Spinner label="Planning routes" />
       <div>
         <strong>Planning routes and checking the forecast…</strong>
         <p className={`${ui.subtle} mt-0.5`}>
-          Routing three options, then sampling the weather at each checkpoint ETA.
+          {slow
+            ? "This is taking longer than usual. The server may be starting up after a quiet period, which can take up to a minute. Please keep this page open."
+            : "Finding three roads, then checking the weather where the truck will be along each one."}
         </p>
       </div>
     </div>

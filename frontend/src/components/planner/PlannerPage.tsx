@@ -43,6 +43,12 @@ export function PlannerPage() {
     store.resetForSearch(plan ? (plan.recommendation.route_id ?? plan.routes[0]?.id ?? null) : null);
   }, [plan, store]);
 
+  // Wake the API as soon as the page opens. On a free host it sleeps when idle and takes up to a
+  // minute to start; this way it is usually awake by the time the user has typed a place.
+  useEffect(() => {
+    fetch("/api/health").catch(() => {});
+  }, []);
+
   // Remember this trip for "Back to your trip" on other pages.
   useEffect(() => rememberTrip(request ? paramsFromRequest(request).toString() : ""), [request]);
 

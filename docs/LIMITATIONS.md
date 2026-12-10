@@ -55,3 +55,8 @@ These are known gaps, stated plainly, with what would close each one.
   the meteorology.
 - **No production deployment yet.** The configuration is ready, but hosting accounts and API keys need a human (see
   the README).
+
+- **Free hosting sleeps.** `render.yaml` uses Render's free plans. The API sleeps after 15 minutes without traffic and
+  takes up to a minute to wake. The website pings `/api/health` when it opens, so the API is usually awake by the time a
+  place is typed, and a search that runs long says the server is starting up. It runs one gunicorn worker to fit the
+  free plan's 512 MB. Fix: the paid Starter plan with two workers.

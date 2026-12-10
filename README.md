@@ -90,16 +90,18 @@ The app has two parts, deployed separately: the **website on Vercel** and the **
 container host). The browser only talks to the Vercel site, which forwards `/api/*` to the API, so there is no CORS to
 set up. Deploy the API first, because the website needs its address.
 
-**1. API → Render** (about 5 minutes)
+**1. API → Render** (free, about 5 minutes)
 
 1. Render → **New → Blueprint** → pick this repo. `render.yaml` creates the API and a Redis cache, generates the
    secret key and sets `DJANGO_ALLOWED_HOSTS=.onrender.com`.
 2. When it is live, open `https://<your-api>.onrender.com/api/health`: it should answer `{"status": "ok"}`.
 
-The Blueprint uses Render's **Starter** plan for the API. Free plans go to sleep after 15 minutes idle, and the first
-search after that waits about a minute while the API wakes up.
+Everything is on Render's **free plans**, so hosting costs nothing. The catch: a free API **sleeps after 15 minutes
+without visitors**, and waking it takes up to a minute. The website softens this: it wakes the API as soon as the page
+opens (usually done by the time a place is typed), and if a search still takes long it says the server is starting up.
+For an always-on API, change `plan: free` to `plan: starter` (paid) in `render.yaml` and use `--workers 2`.
 
-**2. Website → Vercel**
+**2. Website → Vercel** (free Hobby plan)
 
 1. Vercel → **Add New → Project** → import this repo.
 2. Set **Root Directory** to `frontend`. Vercel then detects Next.js; leave the build settings as they are.

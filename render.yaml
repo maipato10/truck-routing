@@ -1,12 +1,15 @@
-# Render Blueprint for the Django API (+ Redis cache). The frontend deploys to Vercel.
+# Render Blueprint for the Django API (+ Redis cache), all on Render's free plans. The frontend deploys to Vercel.
+# Free web services sleep after 15 minutes without traffic; the first request after that takes about a minute.
+# For an always-on API, change the web service's plan to "starter" (paid) and raise --workers to 2.
 services:
   - type: web
     name: truck-routing-api
     runtime: python
     rootDir: backend
-    plan: starter
+    plan: free
     buildCommand: pip install uv && uv sync --frozen --no-dev && uv run python manage.py collectstatic --noinput
-    startCommand: uv run gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --threads 8 --timeout 60
+    # One worker: the free plan has 512 MB of memory and each worker uses ~170 MB after long trips.
+    startCommand: uv run gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 60
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
