@@ -5,6 +5,7 @@ I/O (routing, forecasts) happens here. Every decision is delegated to the pure `
 
 from __future__ import annotations
 
+import logging
 import re
 import time
 from dataclasses import dataclass, field
@@ -36,6 +37,8 @@ from providers.http import CallLog
 from services.forecasts import ForecastBatch, choose_lattice, fetch_forecasts, snap
 from services.registry import providers
 from services.routes import RouteSet, plan_routes
+
+logger = logging.getLogger(__name__)
 
 TRACTOR_TRAILER_TARE_LB = 35_000  # typical empty 5-axle tractor + 53' dry van
 HEATMAP_HOURS = 48
@@ -340,12 +343,13 @@ def plan_trip(req: TripRequest, log: CallLog) -> TripPlan:
     warnings = list(route_set.notes)
     if batch.errors:
         failed = sum(1 for s in batch.series.values() if s is None)
+        logger.warning("weather fetch errors: %s", "; ".join(batch.errors))
         warnings.append(
-            f"Weather data unavailable for {failed} of {batch.unique_points} forecast locations "
-            f"({'; '.join(batch.errors)}). Those checkpoints are marked Unknown, never Low."
+            f"The weather could not be loaded for {failed} of {batch.unique_points} places along "
+            "the routes. Those checkpoints are shown as Unknown, never as Low."
         )
     if not any_known:
-        warnings.append("No weather data could be retrieved, so no route can be recommended.")
+        warnings.append("No weather could be loaded, so no route can be recommended as safe.")
 
     return TripPlan(
         request=req,

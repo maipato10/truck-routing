@@ -5,8 +5,8 @@ import type { GeoJSONSource, Map as MLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { TripPlan } from "@/api/types";
-import { formatRate, formatTime } from "@/lib/format";
-import { positionAt } from "@/lib/geo";
+import { formatDuration, formatRate, formatTime } from "@/lib/format";
+import { decodeRoute, labelAnchors, positionAt } from "@/lib/geo";
 import { HEATMAP_LAYER_LABELS, heatmapCells, hourTimestamp, levelsAt } from "@/lib/heatmap";
 import { RISK, levelFromIndex } from "@/lib/risk";
 import { useUiStoreApi, type UiState } from "@/state/uiStore";
@@ -71,11 +71,13 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
     };
   }, []);
 
-  // Precomputed per plan: ETA arrays for truck positions and the cell polygons.
+  // Precomputed per plan: ETA arrays for truck positions, decoded route lines, label positions.
   const etas = useMemo(
     () => plan?.routes.map((r) => r.checkpoints.map((c) => new Date(c.eta_utc).getTime())) ?? [],
     [plan],
   );
+  const coords = useMemo(() => plan?.routes.map((r) => decodeRoute(r.geometry)) ?? [], [plan]);
+  const anchors = useMemo(() => labelAnchors(coords), [coords]);
 
   // 2. Plan → sources, camera, and the imperative store subscription.
   useEffect(() => {
@@ -93,9 +95,43 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
     }
     const hm = plan.heatmap;
     map.removeFeatureState({ source: SRC.heat });
-    map.removeFeatureState({ source: SRC.routes });
     sources.heat?.setData(heatmapCells(hm));
-    sources.routes?.setData(routesGeoJSON(plan));
+    sources.routes?.setData(routesGeoJSON(plan, coords, store.get().selectedRouteId));
+
+    // HTML tags: route names pinned where each route runs apart from the others, plus Start/End.
+    const recommendedId = plan.recommendation.route_id;
+    const routeTags = plan.routes.map((r, i) => {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = styles.routeTag;
+      el.setAttribute("aria-label", `Select Route ${r.id}`);
+      const letter = document.createElement("strong");
+      letter.textContent = r.id;
+      const text = document.createElement("span");
+      text.textContent = `${r.id === recommendedId ? "Recommended · " : ""}${formatDuration(r.duration_s)}`;
+      el.append(letter, text);
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        store.set({ selectedRouteId: r.id });
+      });
+      return {
+        id: r.id,
+        el,
+        marker: new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -6] })
+          .setLngLat(anchors[i] ?? [r.checkpoints[0].lon, r.checkpoints[0].lat])
+          .addTo(map),
+      };
+    });
+    const endpointTag = (text: string, lon: number, lat: number) => {
+      const el = document.createElement("div");
+      el.className = styles.endpointTag;
+      el.textContent = text;
+      return new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -4] }).setLngLat([lon, lat]).addTo(map);
+    };
+    const endpoints = [
+      endpointTag("Start", plan.origin.lon, plan.origin.lat),
+      endpointTag("End", plan.destination.lon, plan.destination.lat),
+    ];
     // Leave room for the heatmap panel (bottom-left overlay on desktop, bottom on phones).
     const narrow = map.getContainer().clientWidth < 700;
     map.fitBounds(planBounds(plan), {
@@ -128,7 +164,8 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
       const t = hourTimestamp(hm, s.hour);
       sources.trucks?.setData({
         type: "FeatureCollection",
-        features: plan.routes.flatMap((r, ri) => {
+        // At hour 0 every truck is at the Start pin: markers there would only stack on each other.
+        features: (s.hour === 0 ? [] : plan.routes).flatMap((r, ri) => {
           const p = positionAt(r.checkpoints, etas[ri], t);
           return p
             ? [
@@ -145,10 +182,15 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
     };
 
     const applySelection = (s: UiState) => {
-      for (const r of plan.routes) {
-        map.setFeatureState({ source: SRC.routes, id: r.id }, { selected: r.id === s.selectedRouteId });
-      }
+      sources.routes?.setData(routesGeoJSON(plan, coords, s.selectedRouteId));
       sources.checkpoints?.setData(checkpointsGeoJSON(plan, s.selectedRouteId));
+      for (const tag of routeTags) {
+        const selected = tag.id === s.selectedRouteId;
+        tag.el.classList.toggle(styles.routeTagSelected, selected);
+        tag.el.setAttribute("aria-pressed", String(selected));
+        // Keep the selected tag above the others where they come close.
+        tag.marker.getElement().style.zIndex = selected ? "2" : "1";
+      }
     };
 
     const applyFocus = (s: UiState) => {
@@ -209,13 +251,21 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
         )
         .addTo(map);
     };
+    const onRouteClick = (e: maplibregl.MapLayerMouseEvent) => {
+      if (map.queryRenderedFeatures(e.point, { layers: ["checkpoints-circle"] }).length) return;
+      const rid = e.features?.[0]?.properties.rid;
+      if (typeof rid === "string") store.set({ selectedRouteId: rid });
+    };
     const pointer = () => (map.getCanvas().style.cursor = "pointer");
     const unpointer = () => (map.getCanvas().style.cursor = "");
 
     map.on("click", "checkpoints-circle", onCheckpointClick);
     map.on("click", "heat-fill", onCellClick);
+    map.on("click", "routes-line", onRouteClick);
     map.on("mouseenter", "checkpoints-circle", pointer);
     map.on("mouseleave", "checkpoints-circle", unpointer);
+    map.on("mouseenter", "routes-line", pointer);
+    map.on("mouseleave", "routes-line", unpointer);
     const unsubscribe = store.subscribe(onStore);
     onStore();
 
@@ -223,12 +273,17 @@ export default function TripMap({ plan }: { plan: TripPlan | null }) {
       unsubscribe();
       if (frame) cancelAnimationFrame(frame);
       popup.remove();
+      for (const tag of routeTags) tag.marker.remove();
+      for (const m of endpoints) m.remove();
       map.off("click", "checkpoints-circle", onCheckpointClick);
       map.off("click", "heat-fill", onCellClick);
+      map.off("click", "routes-line", onRouteClick);
       map.off("mouseenter", "checkpoints-circle", pointer);
       map.off("mouseleave", "checkpoints-circle", unpointer);
+      map.off("mouseenter", "routes-line", pointer);
+      map.off("mouseleave", "routes-line", unpointer);
     };
-  }, [plan, ready, store, etas]);
+  }, [plan, ready, store, etas, coords, anchors]);
 
   return (
     <div className={styles.wrap}>

@@ -1,12 +1,16 @@
 import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 import type { Route, TripPlan } from "@/api/types";
-import { decodeRoute } from "@/lib/geo";
+import type { LngLat } from "@/lib/geo";
 import { RISK, RISK_LEVELS } from "@/lib/risk";
 
 /** Source ids, layer ids and layer specs: the map's static structure, created once. */
 export const SRC = { heat: "heat", routes: "routes", checkpoints: "checkpoints", trucks: "trucks" } as const;
 
 const FONT = ["Noto Sans Bold"];
+
+/** Route line colours: identity comes from the A/B/C tags; colour only says "selected or not". */
+export const ROUTE_SELECTED = "#0b3d91";
+export const ROUTE_OTHER = "#8b94a3";
 
 /** feature-state `lvl` (−1 unknown, 0–4) → risk colour. Built from the shared RISK table. */
 const heatColor: ExpressionSpecification = [
@@ -35,51 +39,74 @@ export const LAYERS: LayerSpecification[] = [
       "fill-antialias": false,
     },
   },
+  // Routes: the selected route (the recommended one until the user picks another) is one strong
+  // navy line drawn on top; the alternatives are thinner grey lines. Names are HTML tags pinned to
+  // each line (see TripMap), so they are always readable and never hidden by label collisions.
   {
     id: "routes-casing",
     type: "line",
     source: SRC.routes,
-    layout: { "line-join": "round", "line-cap": "round" },
+    layout: { "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "order"] },
     paint: {
       "line-color": "#ffffff",
-      "line-width": ["case", ["boolean", ["feature-state", "selected"], false], 11, 7],
+      "line-width": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        ["case", ["get", "selected"], 9, 6],
+        8,
+        ["case", ["get", "selected"], 13, 9],
+      ],
     },
   },
   {
     id: "routes-line",
     type: "line",
     source: SRC.routes,
-    layout: { "line-join": "round", "line-cap": "round" },
+    layout: { "line-join": "round", "line-cap": "round", "line-sort-key": ["get", "order"] },
     paint: {
-      "line-color": ["case", ["boolean", ["get", "recommended"], false], "#0b3d91", "#5b6472"],
-      "line-width": ["case", ["boolean", ["feature-state", "selected"], false], 6, 3.5],
-      "line-opacity": ["case", ["boolean", ["feature-state", "selected"], false], 1, 0.75],
+      "line-color": ["case", ["get", "selected"], ROUTE_SELECTED, ROUTE_OTHER],
+      "line-width": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        ["case", ["get", "selected"], 5, 3],
+        8,
+        ["case", ["get", "selected"], 8, 5],
+      ],
     },
   },
-  {
-    id: "routes-label",
-    type: "symbol",
-    source: SRC.routes,
-    layout: {
-      "symbol-placement": "line",
-      "symbol-spacing": 280,
-      "text-field": ["get", "name"],
-      "text-font": FONT,
-      "text-size": 13,
-      "text-allow-overlap": false,
-    },
-    paint: { "text-color": "#0b1d3a", "text-halo-color": "#ffffff", "text-halo-width": 2 },
-  },
+  // Checkpoints: small at country zoom so they do not bury the lines. On the selected route, risky
+  // checkpoints (Moderate and worse, or Unknown) stay large and lettered at every zoom; Low ones
+  // get their letter once zoomed in. Other routes show small dots only.
   {
     id: "checkpoints-circle",
     type: "circle",
     source: SRC.checkpoints,
+    layout: { "circle-sort-key": ["case", ["get", "selectedRoute"], ["+", 10, ["get", "rank"]], ["get", "rank"]] },
     paint: {
       "circle-color": ["get", "color"],
-      "circle-radius": ["case", ["get", "selectedRoute"], 8, 4],
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        ["case", ["get", "selectedRoute"], ["case", ["get", "risky"], 7, 2], ["case", ["get", "risky"], 4, 1.5]],
+        8,
+        ["case", ["get", "selectedRoute"], ["case", ["get", "risky"], 10, 8], ["case", ["get", "risky"], 6, 4]],
+      ],
       "circle-stroke-color": "#111111",
-      "circle-stroke-width": ["case", ["get", "selectedRoute"], 1.5, 0.75],
-      "circle-opacity": ["case", ["get", "selectedRoute"], 1, 0.65],
+      "circle-stroke-width": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        3,
+        ["case", ["get", "risky"], 1.5, 0],
+        7,
+        ["case", ["get", "selectedRoute"], 1.5, 0.5],
+      ],
     },
   },
   {
@@ -94,7 +121,10 @@ export const LAYERS: LayerSpecification[] = [
       "text-allow-overlap": true,
       "text-ignore-placement": true,
     },
-    paint: { "text-color": ["get", "onColor"] },
+    paint: {
+      "text-color": ["get", "onColor"],
+      "text-opacity": ["step", ["zoom"], ["case", ["get", "risky"], 1, 0], 6.5, 1],
+    },
   },
   {
     id: "trucks-dot",
@@ -122,14 +152,23 @@ export const LAYERS: LayerSpecification[] = [
   },
 ];
 
-export function routesGeoJSON(plan: TripPlan): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+/** `coords` = decoded geometry per route (decode once per plan with decodeRoute). */
+export function routesGeoJSON(
+  plan: TripPlan,
+  coords: readonly LngLat[][],
+  selectedRouteId: string | null,
+): GeoJSON.FeatureCollection<GeoJSON.LineString> {
   return {
     type: "FeatureCollection",
-    features: plan.routes.map((r) => ({
-      type: "Feature",
-      properties: { rid: r.id, name: `Route ${r.id}`, recommended: r.id === plan.recommendation.route_id },
-      geometry: { type: "LineString", coordinates: decodeRoute(r.geometry) },
-    })),
+    features: plan.routes.map((r, i) => {
+      const selected = r.id === selectedRouteId;
+      const recommended = r.id === plan.recommendation.route_id;
+      return {
+        type: "Feature",
+        properties: { rid: r.id, selected, recommended, order: selected ? 2 : recommended ? 1 : 0 },
+        geometry: { type: "LineString", coordinates: coords[i] ?? [] },
+      };
+    }),
   };
 }
 
@@ -148,6 +187,8 @@ export function checkpointsGeoJSON(
           color: RISK[c.level].color,
           onColor: RISK[c.level].onColor,
           letter: RISK[c.level].letter,
+          rank: RISK[c.level].rank + 1, // unknown 0 … no travel 5: worse markers draw on top
+          risky: c.level !== "low",
           selectedRoute: r.id === selectedRouteId,
         },
         geometry: { type: "Point" as const, coordinates: [c.lon, c.lat] },

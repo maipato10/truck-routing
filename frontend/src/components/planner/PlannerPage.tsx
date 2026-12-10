@@ -58,7 +58,7 @@ export function PlannerPage() {
             {plan && (
               <>
                 {plan.meta.warnings.length > 0 && (
-                  <Alert tone="unknown" icon="i" title="Notes on this result">
+                  <Alert tone="unknown" icon="i" title="About these routes">
                     <ul className={styles.warnings}>
                       {plan.meta.warnings.map((w) => (
                         <li key={w}>{w}</li>

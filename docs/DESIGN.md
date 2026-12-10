@@ -62,10 +62,18 @@ icon (✓ ! ✕ ?). Route identity uses A, B and C labels on the map and cards, 
 
 - The basemap is OpenFreeMap **Positron**, which needs no key and is low-chroma, so the risk colours and the routes
   dominate.
-- **Routes:** a white casing plus a line: navy for the recommended route, slate for the others. The selected route is 6 px and fully opaque. The others are 3.5 px at
-  75% opacity, and clicking one selects it. Each route has an A, B or C label placed along the line.
-- **Checkpoints:** circles in the level colour. On the selected route they are 8 px, with a 1.5 px dark stroke and a
-  letter. On the other routes they are 4 px dots without letters, so 3 × 300 markers don't turn into noise.
+- **Routes:** one strong navy line for the selected route, which is the recommended one until the user picks another,
+  drawn on top. The other routes are thinner grey lines. Clicking a line, a name tag or a card selects that route.
+- **Route name tags:** an HTML tag pinned to each line, such as "**A** Recommended · 3d 23h" or "**B** 4d 0h". Each tag
+  sits where its route runs farthest from the others (`labelAnchors` in `lib/geo.ts`), so the tags don't stack. They
+  are buttons, keyboard reachable, and filled navy when selected. **Start** and **End** pins mark the trip.
+  *Earlier version:* the names were map text along the lines, and collisions hid them. The only visible letter was a
+  truck marker at the start, which looked like a route label. Users couldn't tell which line was which.
+- **Checkpoints:** circles in the level colour, sized by zoom. At country zoom, Low checkpoints are tiny dots, so the
+  lines stay readable. Risky ones (Moderate and worse, or Unknown) stay large, outlined and lettered at every zoom, so
+  danger always stands out. Low letters appear once zoomed in.
+- **Truck markers** show where each truck is at the slider hour. They are hidden at hour 0, when all three sit on the
+  Start pin.
 - **Heat cells:** a fill coloured from the `feature-state` `lvl`, with no outline. Low cells are nearly transparent
   (7%), so only the weather that matters shows. Risk cells are drawn at 50% and Unknown cells in grey at 18%.
 - **Truck markers** show the selected hour's position on each route, from its ETA profile.

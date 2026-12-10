@@ -119,7 +119,7 @@ def _stretch_ranges(route: EvaluatedRoute, levels: set[RiskLevel]) -> list[str]:
     return out
 
 
-def _route_warnings(route: EvaluatedRoute) -> list[str]:
+def _route_warnings(route: EvaluatedRoute, general_planner_for_all: bool) -> list[str]:
     w: list[str] = []
     nt = _stretch_ranges(route, {RiskLevel.NO_TRAVEL})
     if nt:
@@ -129,22 +129,23 @@ def _route_warnings(route: EvaluatedRoute) -> list[str]:
         w.append(f"Severe conditions at {', '.join(sev)}")
     load_hits = sum(1 for c in route.checkpoints if c.assessment.load_rule_applied)
     if load_hits:
-        w.append(f"Load weight escalated risk at {load_hits} checkpoint(s)")
+        w.append(f"Your load weight raised the risk in high wind at {load_hits} checkpoint(s)")
     statuses = Counter(c.forecast_status for c in route.checkpoints)
     if statuses["beyond_horizon"]:
         w.append(
-            f"{statuses['beyond_horizon']} checkpoint(s) are beyond the forecast horizon (Unknown)"
+            f"{statuses['beyond_horizon']} checkpoint(s) are too far ahead for the forecast (shown as Unknown)"
         )
     if statuses["unavailable"]:
-        w.append(f"{statuses['unavailable']} checkpoint(s) have no forecast (Unknown)")
-    if route.provider_route.provider == "osrm":
-        w.append(
-            "Fallback router (car profile, speeds capped at 65 mph): truck restrictions not checked"
-        )
+        w.append(f"{statuses['unavailable']} checkpoint(s) have no forecast (shown as Unknown)")
+    if route.provider_route.provider == "osrm" and not general_planner_for_all:
+        # When every route came from the general planner, the trip-level note says it once.
+        w.append("General road planner: truck restrictions not checked")
     return w
 
 
-def _route(route: EvaluatedRoute, rank: int, origin_tz: str) -> s.RouteOut:
+def _route(
+    route: EvaluatedRoute, rank: int, origin_tz: str, general_planner_for_all: bool
+) -> s.RouteOut:
     pts = route.provider_route.points
     display = simplify(pts, DISPLAY_TOLERANCE_M)
     lats = [p.lat for p in display]
@@ -168,7 +169,7 @@ def _route(route: EvaluatedRoute, rank: int, origin_tz: str) -> s.RouteOut:
         ranking_average_risk=round(route.summary.ranking_average_risk, 3),
         rank=rank,
         checkpoints=[_checkpoint(c) for c in route.checkpoints],
-        warnings=_route_warnings(route),
+        warnings=_route_warnings(route, general_planner_for_all),
     )
 
 
@@ -180,8 +181,10 @@ def present_plan(plan: TripPlan, log: CallLog, weather_provider: str) -> s.TripP
     req = plan.request
     order = plan.ranking.order if plan.ranking else tuple(range(len(plan.routes)))
     ids = [r.id for r in plan.routes]
+    all_general = all(r.provider_route.provider == "osrm" for r in plan.routes)
     routes = [
-        _route(r, order.index(i) + 1, plan.origin_timezone) for i, r in enumerate(plan.routes)
+        _route(r, order.index(i) + 1, plan.origin_timezone, all_general)
+        for i, r in enumerate(plan.routes)
     ]
 
     if plan.ranking is None:

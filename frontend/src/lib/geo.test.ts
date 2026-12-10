@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { checkpoint } from "@/test/fixtures";
-import { decodeRoute, positionAt } from "./geo";
+import { decodeRoute, labelAnchors, positionAt, type LngLat } from "./geo";
 
 it("decodes precision-5 polylines to [lon, lat]", () => {
   expect(decodeRoute("_p~iF~ps|U_ulLnnqC")).toEqual([
@@ -16,4 +16,14 @@ it("interpolates the truck position by ETA and is null outside the trip", () => 
   expect(positionAt(cps, etas, -1)).toBeNull();
   expect(positionAt(cps, etas, 1001)).toBeNull();
   expect(positionAt([], [], 0)).toBeNull();
+});
+
+it("pins each route label where that route is farthest from the others", () => {
+  const line = (bulge: number): LngLat[] =>
+    Array.from({ length: 21 }, (_, k) => [-100 + k, 40 + bulge * Math.sin((Math.PI * k) / 20)]);
+  const [north, straight, south] = labelAnchors([line(3), line(0), line(-3)]);
+  expect(north[1]).toBeGreaterThan(42); // near the top of the northern arc
+  expect(south[1]).toBeLessThan(38);
+  expect(straight[1]).toBeCloseTo(40);
+  expect(labelAnchors([line(0)])[0]).toEqual([-90, 40]); // a lone route: its middle
 });

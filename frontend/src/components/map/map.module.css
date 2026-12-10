@@ -18,3 +18,52 @@
   box-shadow: var(--shadow);
   font-size: 13px;
 }
+
+/* Route name tags pinned to the lines. Selected = filled navy (same colour as its line). */
+.routeTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 3px;
+  border: 2px solid #5b6472;
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: 600 13px/1.2 var(--font);
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.routeTag strong {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #5b6472; /* 5.9:1 with white text */
+  color: #ffffff;
+  font-size: 13px;
+}
+.routeTag:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.routeTagSelected {
+  border-color: #0b3d91;
+  background: #0b3d91;
+  color: #ffffff;
+}
+.routeTagSelected strong {
+  background: #ffffff;
+  color: #0b3d91;
+}
+
+.endpointTag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--text-primary);
+  color: #ffffff;
+  font: 700 12px/1.3 var(--font);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}

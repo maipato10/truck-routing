@@ -32,14 +32,15 @@ def test_three_distinct_routes_from_provider() -> None:
 def test_duplicates_are_replaced_by_via_routes() -> None:
     rs = plan_routes((DuplicateRouting(),), CHI, DEN, TRUCK)
     assert len(rs.routes) == 3
-    assert any("via-points" in n for n in rs.notes)
+    assert any("through a different area" in n for n in rs.notes)
     assert rs.similarities[0][1] < DISTINCT_BELOW
 
 
 def test_fallback_provider_used_when_primary_down() -> None:
     rs = plan_routes((DownRouting(), FixtureRouting()), CHI, DEN, TRUCK)  # type: ignore[arg-type]
     assert rs.routes[0].provider == "fixture"
-    assert "unavailable" in rs.notes[0]
+    assert "general road planner" in rs.notes[0]
+    assert "truck restrictions" in rs.notes[0]
 
 
 def test_all_providers_down_raises() -> None:

@@ -139,7 +139,7 @@ def test_weather_outage_is_honest(client: Client) -> None:
     for r in data["routes"]:
         assert all(c["level"] == "unknown" for c in r["checkpoints"])
         assert r["miles"]["low"] == 0
-    assert any("unavailable" in w for w in data["meta"]["warnings"])
+    assert any("could not be loaded" in w for w in data["meta"]["warnings"])
 
 
 def test_partial_weather_failure_is_flagged(client: Client) -> None:
@@ -147,7 +147,7 @@ def test_partial_weather_failure_is_flagged(client: Client) -> None:
         _, data = post(client, body(destination=DEN, interval_mi=10))
     levels = {c["level"] for r in data["routes"] for c in r["checkpoints"]}
     assert "unknown" in levels
-    assert any("never Low" in w for w in data["meta"]["warnings"])
+    assert any("never as Low" in w for w in data["meta"]["warnings"])
 
 
 def test_routing_outage_returns_502(client: Client) -> None:

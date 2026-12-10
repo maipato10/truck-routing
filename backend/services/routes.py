@@ -126,24 +126,30 @@ def _plan_with(
         _add_via_routes(provider, origin, dest, truck, kept, fastest_s)
     notes: list[str] = []
     if len(kept) > provided:
-        used = sorted({r.provider for r in kept[provided:]})
+        added = len(kept) - provided
         notes.append(
-            f"{primary.name} returned {provided} distinct route(s); {len(kept) - provided} more "
-            f"generated through via-points ({', '.join(used)})."
+            f"The route planner found {provided} clearly different road(s), so {added} more "
+            f"{'was' if added == 1 else 'were'} added by steering it through a different area."
         )
     if len(kept) < TARGET_ROUTES:
         notes.append(
-            f"Only {len(kept)} genuinely distinct route(s) exist within a "
-            f"{MAX_DETOUR:.1f}× detour of the fastest; near-duplicates were dropped."
+            f"Only {len(kept)} clearly different road(s) exist without a long detour (more than "
+            f"{MAX_DETOUR - 1:.0%} longer than the fastest), so near-copies were left out."
         )
     sims = [[similarity(a.points, b.points) if a is not b else 1.0 for b in kept] for a in kept]
     return RouteSet(kept, sims, primary.name, notes)
 
 
-def _describe(exc: ProviderError) -> str:
-    if "distance limit" in exc.detail:
-        return "trip exceeds its distance limit"
-    return exc.kind.value.replace("_", " ")
+def _fallback_note(exc: ProviderError) -> str:
+    why = (
+        "This trip is too long for the truck route planner"
+        if "distance limit" in exc.detail
+        else "The truck route planner is not responding"
+    )
+    return (
+        f"{why}, so a general road planner was used. It does not check truck restrictions "
+        "(low bridges, weight limits): confirm the road with your truck GPS."
+    )
 
 
 def plan_routes(
@@ -155,7 +161,7 @@ def plan_routes(
         hit.from_cache = True
         return hit
     errors: list[ProviderError] = []
-    for i, provider in enumerate(providers):
+    for i in range(len(providers)):
         try:
             result = _plan_with(providers[i:], origin, dest, truck)
         except ProviderError as exc:
@@ -164,10 +170,7 @@ def plan_routes(
                 break  # another router will not find a road that does not exist
             continue
         if i > 0:
-            result.notes.insert(
-                0,
-                f"{providers[0].name} unavailable ({_describe(errors[0])}); used {provider.name}.",
-            )
+            result.notes.insert(0, _fallback_note(errors[0]))
         cache.set(key, result, ROUTE_CACHE_TTL_S)
         return result
     raise errors[-1] if errors else ProviderError("routing", ProviderErrorKind.UPSTREAM)
