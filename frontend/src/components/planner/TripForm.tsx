@@ -57,7 +57,7 @@ export const TripForm = memo(function TripForm({
   return (
     <form className={styles.form} onSubmit={submit} noValidate aria-label="Plan a trip">
       <div className={styles.placeRow}>
-        <Field id="origin" label="Origin" error={errors.origin}>
+        <Field id="origin" label="Start" error={errors.origin}>
           <PlaceInput
             key={`o-${swapGeneration}`}
             id="origin"
@@ -67,7 +67,7 @@ export const TripForm = memo(function TripForm({
             placeholder="City or address"
           />
         </Field>
-        <Button variant="ghost" onClick={swap} aria-label="Swap origin and destination" className={styles.swap}>
+        <Button variant="ghost" onClick={swap} aria-label="Swap start and destination" className={styles.swap}>
           ⇅
         </Button>
         <Field id="destination" label="Destination" error={errors.destination}>
@@ -82,7 +82,12 @@ export const TripForm = memo(function TripForm({
         </Field>
       </div>
       <div className={styles.formGrid}>
-        <Field id="departure" label="Departure" hint="Local time at the origin" error={errors.departureLocal}>
+        <Field
+          id="departure"
+          label="Departure"
+          hint="Clock time at the start, in its time zone"
+          error={errors.departureLocal}
+        >
           <input
             id="departure"
             type="datetime-local"
@@ -91,11 +96,20 @@ export const TripForm = memo(function TripForm({
             step={900}
             onChange={(e) => set("departureLocal", e.target.value)}
             aria-invalid={Boolean(errors.departureLocal)}
-            aria-describedby={describedBy("departure", errors.departureLocal, "Local time at the origin")}
+            aria-describedby={describedBy(
+              "departure",
+              errors.departureLocal,
+              "Clock time at the start, in its time zone",
+            )}
             required
           />
         </Field>
-        <Field id="load" label="Load weight (lb)" hint="Cargo only, 0–80,000" error={errors.loadLb}>
+        <Field
+          id="load"
+          label="Load weight (lb)"
+          hint="The cargo only, not the truck (up to 80,000)"
+          error={errors.loadLb}
+        >
           <input
             id="load"
             inputMode="numeric"
@@ -103,7 +117,7 @@ export const TripForm = memo(function TripForm({
             value={values.loadLb}
             onChange={(e) => set("loadLb", e.target.value)}
             aria-invalid={Boolean(errors.loadLb)}
-            aria-describedby={describedBy("load", errors.loadLb, "Cargo only, 0–80,000")}
+            aria-describedby={describedBy("load", errors.loadLb, "The cargo only, not the truck (up to 80,000)")}
             required
           />
         </Field>
@@ -111,7 +125,7 @@ export const TripForm = memo(function TripForm({
       <div className={styles.formRow}>
         <SegmentedControl
           name="interval"
-          legend="Checkpoint every"
+          legend="Check the weather every"
           options={INTERVALS}
           value={values.intervalMi}
           onChange={(v) => set("intervalMi", v)}
@@ -124,8 +138,8 @@ export const TripForm = memo(function TripForm({
             onChange={(e) => set("hoursOfService", e.target.checked)}
           />
           <span>
-            Include HOS rest breaks
-            <span className={styles.subtle}> (solo driver)</span>
+            Add the legal driver rest breaks
+            <span className={styles.subtle}> (one driver: 30 min after 8 h, 10 h off after 11 h)</span>
           </span>
         </label>
       </div>

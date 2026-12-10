@@ -8,8 +8,8 @@ export function EmptyState() {
     <div className={styles.empty}>
       <h2 className={styles.sectionTitle}>Plan a weather-safe trip</h2>
       <p>
-        Enter origin, destination, departure time and load. You get three routes, the weather each one meets at the
-        truck&apos;s ETA every 10, 25 or 50 miles, and a recommendation with the reason behind it.
+        Enter where you start, where you&apos;re going, when you leave and how heavy the load is. You get three roads to
+        choose from, the weather the truck will meet along each one, and the safest choice with the reason why.
       </p>
     </div>
   );

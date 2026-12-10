@@ -109,7 +109,7 @@ export function formFromRequest(req: TripRequest): TripFormValues {
 
 export function validateForm(v: TripFormValues): { errors: FormErrors; request: TripRequest | null } {
   const errors: FormErrors = {};
-  if (!v.origin) errors.origin = "Choose an origin from the suggestions.";
+  if (!v.origin) errors.origin = "Choose a start from the suggestions.";
   if (!v.destination) errors.destination = "Choose a destination from the suggestions.";
   if (
     v.origin &&
@@ -117,7 +117,7 @@ export function validateForm(v: TripFormValues): { errors: FormErrors; request: 
     Math.abs(v.origin.lat - v.destination.lat) < 0.005 &&
     Math.abs(v.origin.lon - v.destination.lon) < 0.005
   ) {
-    errors.destination = "Destination must differ from origin.";
+    errors.destination = "The destination must be different from the start.";
   }
   if (!DEPARTURE_RE.test(v.departureLocal)) errors.departureLocal = "Enter a departure date and time.";
   const load = Number(v.loadLb.replace(/[,\s]/g, ""));

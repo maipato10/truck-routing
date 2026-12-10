@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function choosePlace(page: Page, label: "Origin" | "Destination", query: string, option: RegExp) {
+async function choosePlace(page: Page, label: "Start" | "Destination", query: string, option: RegExp) {
   const input = page.getByRole("combobox", { name: label });
   await input.fill(query);
   await page.getByRole("option", { name: option }).click();
@@ -16,18 +16,18 @@ test("search → 3 routes → recommendation → slider → navigate away and ba
   await page.goto("/");
   // Wait for hydration: the combobox only gets suggestions once React handles input.
   await expect(async () => {
-    await page.getByRole("combobox", { name: "Origin" }).fill("Chic");
+    await page.getByRole("combobox", { name: "Start" }).fill("Chic");
     await expect(page.getByRole("option", { name: /Chicago/ })).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
-  await page.getByRole("combobox", { name: "Origin" }).fill("");
+  await page.getByRole("combobox", { name: "Start" }).fill("");
   await expect(page.getByRole("heading", { name: "Plan a weather-safe trip" })).toBeVisible();
 
   // --- form validation: nothing chosen yet
   await page.getByRole("button", { name: "Find safest route" }).click();
-  await expect(page.getByText("Choose an origin from the suggestions.")).toBeVisible();
+  await expect(page.getByText("Choose a start from the suggestions.")).toBeVisible();
 
   // --- search
-  await choosePlace(page, "Origin", "Chic", /Chicago/);
+  await choosePlace(page, "Start", "Chic", /Chicago/);
   await choosePlace(page, "Destination", "Denv", /Denver/);
   await page.getByLabel("Load weight (lb)").fill("45000");
   await page.getByRole("radio", { name: "10 mi" }).check();
@@ -102,7 +102,7 @@ test("search → 3 routes → recommendation → slider → navigate away and ba
   await page.getByRole("button", { name: "Clear trip" }).click();
   await expect(page.getByRole("heading", { name: "Plan a weather-safe trip" })).toBeVisible();
   await expect(page.locator("[data-testid^=route-card-]")).toHaveCount(0);
-  await expect(page.getByRole("combobox", { name: "Origin" })).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: "Start" })).toHaveValue("");
   await page.goBack();
   await expect(page.locator("[data-testid^=route-card-]")).toHaveCount(3);
   expect(consoleErrors).toEqual([]);

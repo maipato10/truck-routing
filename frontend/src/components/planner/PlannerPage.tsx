@@ -78,7 +78,7 @@ export function PlannerPage() {
             <TripMap plan={plan} />
           ) : (
             <div className={styles.mapPlaceholder}>
-              <p>Routes, risk checkpoints and the 0–48 h corridor forecast appear here.</p>
+              <p>Your routes and the weather along them will appear here.</p>
             </div>
           )}
           {plan && (
