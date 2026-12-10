@@ -16,20 +16,19 @@ No API keys are required.
 
 ## Run it locally
 
-You need [uv](https://docs.astral.sh/uv/) and Node 22 or later.
+You need [uv](https://docs.astral.sh/uv/) and Node 22 or later. From the repo root:
 
 ```bash
-# terminal 1: API on :8000. PROVIDER_MODE=fixture = offline demo with a synthetic storm; omit it for live data
-cd backend && uv sync && DJANGO_DEBUG=1 PROVIDER_MODE=fixture uv run python manage.py runserver
-
-# terminal 2: web on :3000 (proxies /api/* to the API)
-cd frontend && npm install && npm run dev
+npm install      # first time only: installs the root, frontend (npm) and backend (uv) dependencies
+npm run dev      # starts the API (:8000, offline demo with a synthetic storm) and the website (:3000) together
 ```
 
-Open http://localhost:3000.
-- In fixture mode, search **Chicago → Denver** with a 45,000 lb load to see the storm, the load rule and the
+Open http://localhost:3000. `Ctrl+C` stops both servers.
+- In demo mode, search **Chicago → Denver** with a 45,000 lb load to see the storm, the load rule and the
   no-safe-route flow.
-- In live mode, any US trip works.
+- `npm run dev:live` does the same with real routing and weather. Any US trip works, and no API keys are needed.
+
+Each app can also run on its own: `cd backend && uv run python manage.py runserver` and `cd frontend && npm run dev`.
 
 ## Test and check
 
