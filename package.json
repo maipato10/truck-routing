@@ -4,8 +4,8 @@
   "description": "Runs the Django API and the Next.js frontend together for local development.",
   "scripts": {
     "postinstall": "npm --prefix frontend install && cd backend && uv sync",
-    "dev": "concurrently -k -n api,web -c blue,green \"cd backend && DJANGO_DEBUG=1 PROVIDER_MODE=fixture uv run python manage.py runserver\" \"npm --prefix frontend run dev\"",
-    "dev:live": "concurrently -k -n api,web -c blue,green \"cd backend && DJANGO_DEBUG=1 uv run python manage.py runserver\" \"npm --prefix frontend run dev\""
+    "dev": "concurrently -k -n api,web -c blue,green \"cd backend && DJANGO_DEBUG=1 uv run python manage.py runserver\" \"npm --prefix frontend run dev\"",
+    "dev:demo": "concurrently -k -n api,web -c blue,green \"cd backend && DJANGO_DEBUG=1 PROVIDER_MODE=fixture uv run python manage.py runserver\" \"npm --prefix frontend run dev\""
   },
   "devDependencies": {
     "concurrently": "^9.2.5"

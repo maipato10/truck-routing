@@ -20,13 +20,13 @@ You need [uv](https://docs.astral.sh/uv/) and Node 22 or later. From the repo ro
 
 ```bash
 npm install      # first time only: installs the root, frontend (npm) and backend (uv) dependencies
-npm run dev      # starts the API (:8000, offline demo with a synthetic storm) and the website (:3000) together
+npm run dev      # starts the API (:8000) and the website (:3000) together, with live routing and weather
 ```
 
-Open http://localhost:3000. `Ctrl+C` stops both servers.
-- In demo mode, search **Chicago → Denver** with a 45,000 lb load to see the storm, the load rule and the
-  no-safe-route flow.
-- `npm run dev:live` does the same with real routing and weather. Any US trip works, and no API keys are needed.
+Open http://localhost:3000 and plan any US trip. No API keys are needed. `Ctrl+C` stops both servers.
+
+`npm run dev:demo` runs an offline demo instead: synthetic routes and a storm, with no internet needed. Search
+**Chicago → Denver** with a 45,000 lb load to see the storm, the load rule and the no-safe-route flow.
 
 Each app can also run on its own: `cd backend && uv run python manage.py runserver` and `cd frontend && npm run dev`.
 
