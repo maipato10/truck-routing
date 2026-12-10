@@ -17,6 +17,28 @@ search already works worldwide. ADR-022 in [DECISIONS.md](docs/DECISIONS.md) exp
 Next.js 16 (React 19, TypeScript strict, Tailwind CSS 4, MapLibre) · Django 5 + Django Ninja · Valhalla / OSRM · Open-Meteo · Photon.
 No API keys are required.
 
+## User guide (PDF)
+
+**[How the application works — illustrated guide (PDF)](documentation/Weather-Aware-Truck-Routing-How-it-works.pdf)**
+
+A plain-English tour of the app, with screenshots of a real Dallas, Texas → Seattle, Washington trip planned with live
+data. It covers entering a trip, reading the recommendation, how the safest route is chosen, the 48-hour weather map,
+the weather at each checkpoint, where the data comes from and the phone layout. On GitHub, open the file and use the
+download button to save it.
+
+## Works on phones
+
+The app is responsive and tested on phone-sized screens (iPhone SE at 320 px wide, iPhone 13, Pixel 7) and tablets
+(iPad Mini), with no sideways scrolling:
+
+- **Phones (under 861 px wide):** everything stacks in the order a driver needs it: the trip form, the recommendation,
+  the map, the weather panel and slider, then the route cards and details. On the narrowest screens the departure and
+  load fields stack too.
+- **Desktop and wide tablets:** a side panel that scrolls on its own, next to a full-height map.
+- **Touch:** pinch to zoom the map, tap a route or its tag to select it, and drag the 48-hour slider with a finger.
+- The main buttons and text boxes are at least 40 px tall, and Lighthouse scores 100 for accessibility on the mobile profile
+  ([PERFORMANCE.md](docs/PERFORMANCE.md) §4).
+
 ## Run it locally
 
 You need [uv](https://docs.astral.sh/uv/) and Node 22 or later. From the repo root:
@@ -37,8 +59,8 @@ Each app can also run on its own: `cd backend && uv run python manage.py runserv
 
 | What | Command |
 |---|---|
-| Backend: lint, format, types and tests (about 160, including Hypothesis property tests) | `cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest` |
-| Frontend: lint, types, format and Vitest | `cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test` |
+| Backend: lint, format, types and tests (165, including Hypothesis property tests) | `cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy . && uv run pytest` |
+| Frontend: lint, types, format and Vitest (40 tests) | `cd frontend && npm run lint && npm run typecheck && npm run format:check && npm test` |
 | End-to-end | `cd frontend && npx playwright install chromium && npm run test:e2e` |
 | Weather-call budget | `cd backend && uv run python manage.py measure_budget` |
 
@@ -75,6 +97,7 @@ Copy `backend/.env.example` and `frontend/.env.example`. Every variable is optio
 
 | Doc | Contents |
 |---|---|
+| [User guide (PDF)](documentation/Weather-Aware-Truck-Routing-How-it-works.pdf) | Illustrated, plain-English tour of the app using a Dallas → Seattle trip |
 | [PLAN.md](docs/PLAN.md) | Milestones and the 24 spec ambiguities, each with its resolution |
 | [DECISIONS.md](docs/DECISIONS.md) | ADR-001…023: providers, risk boundaries, load rules, gusts, Unknown, stretch attribution, ranking, caching, state, styling |
 | [ALGORITHMS.md](docs/ALGORITHMS.md) | Every algorithm with its complexity |

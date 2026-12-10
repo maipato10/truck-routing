@@ -100,7 +100,7 @@ export const TripForm = memo(function TripForm({
           />
         </Field>
       </div>
-      <div className="grid grid-cols-[1.3fr_1fr] gap-2.5">
+      <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-[1.3fr_1fr]">
         <Field
           id="departure"
           label="Departure"
