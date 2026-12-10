@@ -28,10 +28,10 @@ export function CheckpointTable({ plan }: { plan: TripPlan }) {
   return (
     <details className={ui.details}>
       <summary>
-        Weather every {plan.interval_mi} mi on Route {route.id} ({route.checkpoints.length} points)
+        Route {route.id} weather, checked every {plan.interval_mi} mi ({route.checkpoints.length} places)
       </summary>
       <p className="mt-1.5 mb-0 text-[13px] text-muted">
-        The forecast at the time the truck reaches each point. Times are local to each point.
+        The forecast for when the truck reaches each place. A longer route has more places. Times are local.
       </p>
       <ol className="m-0 mt-2 list-none p-0">
         {route.checkpoints.map((c) => (
