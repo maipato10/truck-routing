@@ -40,7 +40,7 @@ Each decision is recorded in full in `DECISIONS.md`.
 | A16 | ETAs fall between forecast hours | Worst of the two bracketing hours (a hedge against ETA error) |
 | A17 | Departure timezone | The departure time is local to the origin (timezone from coordinates). Everything internal is UTC. ETAs are shown in each checkpoint's local zone |
 | A18 | ETA beyond the forecast horizon | Fetch 8 days. Anything past the series is Unknown ("beyond forecast horizon") |
-| A19 | Driver rest breaks | Model FMCSA HOS (30-min break after 8 h, 10 h off after 11 h). It can be switched off for team drivers |
+| A19 | Driver rest breaks | Model FMCSA HOS (30-min break after 8 h, 10 h off after 11 h). Off at first; tick the box for one driver |
 | A20 | What does the 0–48 h heatmap slider mean? | Hours after departure. The label gives the local time at the origin |
 | A21 | Does the heatmap apply load rules? | Yes for the "Combined" layer (it is this truck's risk). The per-condition layers do not |
 | A22 | Fewer than 3 or near-identical alternatives | Overlap similarity. Generate extras through perpendicular via-points |

@@ -121,12 +121,12 @@ hedges against the ±30 min error in our own ETA. Tested in `tests/domain/test_e
 
 ## ADR-011 — Hours of service (A19)
 
-ETAs include the FMCSA solo-driver limits by default:
+ETAs can include the FMCSA solo-driver limits:
 - a 30-minute break after 8 hours of driving;
 - 10 hours off duty after 11 hours of driving.
 
-Rest stops appear on the route card, and a toggle turns them off for team drivers. Without this, a 1,000-mile trip would
-be scored against weather the truck will never see.
+The box starts unticked (the user asked for this). When ticked, rest stops appear on the route card. Tick it for one
+driver: without the rests, a 1,000-mile trip would be scored against weather the truck will never see.
 
 ## ADR-012 — "Three distinct routes" (A22)
 

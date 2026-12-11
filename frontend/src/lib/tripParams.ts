@@ -40,7 +40,7 @@ export function emptyForm(): TripFormValues {
     departureLocal: defaultDeparture(),
     loadLb: "40000",
     intervalMi: 25,
-    hoursOfService: true,
+    hoursOfService: false,
   };
 }
 
@@ -71,7 +71,7 @@ export function requestFromParams(sp: URLSearchParams): TripRequest | null {
     departure_local: dep,
     load_lb: load,
     interval_mi: iv as Interval,
-    hours_of_service: sp.get("hos") !== "0",
+    hours_of_service: sp.get("hos") === "1",
   };
 }
 
@@ -87,7 +87,7 @@ export function paramsFromRequest(req: TripRequest): URLSearchParams {
     dep: req.departure_local,
     load: String(req.load_lb),
     iv: String(req.interval_mi ?? 25),
-    hos: req.hours_of_service === false ? "0" : "1",
+    hos: req.hours_of_service === true ? "1" : "0",
   });
 }
 
@@ -103,7 +103,7 @@ export function formFromRequest(req: TripRequest): TripFormValues {
     departureLocal: req.departure_local,
     loadLb: String(req.load_lb),
     intervalMi: (req.interval_mi ?? 25) as Interval,
-    hoursOfService: req.hours_of_service !== false,
+    hoursOfService: req.hours_of_service === true,
   };
 }
 

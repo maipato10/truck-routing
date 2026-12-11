@@ -70,7 +70,7 @@ Throttled at 30/min per IP.
 | `departure_local` | Wall-clock time at the **origin**, with no offset. The server resolves the origin's timezone from its coordinates. It must be no more than 1 h in the past and no more than 5 days ahead. |
 | `load_lb` | Cargo weight, 0–80,000. Routing adds a 35,000 lb tare. |
 | `interval_mi` | `10`, `25` or `50`. Default 25. |
-| `hours_of_service` | Default `true`, which models the FMCSA 30-minute break and 10-hour rest (ADR-011). |
+| `hours_of_service` | Default `false` (the box starts unticked). When `true`, it models the FMCSA 30-minute break and 10-hour rest (ADR-011). |
 | `forecasts` | Optional. The browser's download for the points from `/api/trips/weather-needs`: `series` (one per point: `lat`, `lon`, `start_unix`, and hourly `wind_mph`, `gust_mph`, `rain_in_hr` (rain + showers), `snow_in_hr`; at most 1,000 points × 192 hours), plus `requests`, `failed`, `cache_hits` and `elapsed_ms` for the budget report. Without it, the server downloads. Never cached on the server. |
 
 ### Response `200` (abridged, from fixture mode)

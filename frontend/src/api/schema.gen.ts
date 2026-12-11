@@ -296,7 +296,7 @@ export interface components {
             /**
              * Hours Of Service
              * @description Insert FMCSA rest breaks into ETAs.
-             * @default true
+             * @default false
              */
             hours_of_service: boolean;
             /** @description Forecasts downloaded by the browser (see /trips/weather-needs). */

@@ -160,8 +160,11 @@ export const TripForm = memo(function TripForm({
             onChange={(e) => setAndReplan("hoursOfService", e.target.checked)}
           />
           <span>
-            Add the legal driver rest breaks
-            <span className={ui.subtle}> (one driver: 30 min after 8 h, 10 h off after 11 h)</span>
+            Include required driver rest stops in arrival times
+            <span className={ui.subtle}>
+              {" "}
+              (for one driver: a 30-minute break after 8 hours of driving, and a 10-hour rest after 11 hours of driving)
+            </span>
           </span>
         </label>
       </div>

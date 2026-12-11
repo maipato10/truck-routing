@@ -48,11 +48,11 @@ test("search → 3 routes → recommendation → slider → navigate away and ba
   await expect(page.getByText("Recommended", { exact: true })).toBeVisible();
 
   // --- one-click options re-plan straight away, without pressing the button
-  await page.getByRole("checkbox", { name: /legal driver rest breaks/ }).uncheck();
-  await expect(page).toHaveURL(/hos=0/);
-  await expect(page.locator("[data-testid^=route-card-]")).toHaveCount(3, { timeout: 60_000 });
-  await page.getByRole("checkbox", { name: /legal driver rest breaks/ }).check();
+  await page.getByRole("checkbox", { name: /required driver rest stops/ }).check();
   await expect(page).toHaveURL(/hos=1/);
+  await expect(page.locator("[data-testid^=route-card-]")).toHaveCount(3, { timeout: 60_000 });
+  await page.getByRole("checkbox", { name: /required driver rest stops/ }).uncheck();
+  await expect(page).toHaveURL(/hos=0/);
   await expect(page.locator("[data-testid^=route-card-]")).toHaveCount(3, { timeout: 60_000 });
 
   // --- slider: 49 positions, no network traffic, frame budget

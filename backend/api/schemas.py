@@ -36,7 +36,7 @@ class TripRequestIn(Schema):
     )
     load_lb: float = Field(..., ge=0, le=80_000, description="Cargo weight in pounds.")
     interval_mi: Literal[10, 25, 50] = 25
-    hours_of_service: bool = Field(True, description="Insert FMCSA rest breaks into ETAs.")
+    hours_of_service: bool = Field(False, description="Insert FMCSA rest breaks into ETAs.")
     forecasts: BrowserForecastsIn | None = Field(
         None, description="Forecasts downloaded by the browser (see /trips/weather-needs)."
     )

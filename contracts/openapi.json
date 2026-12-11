@@ -730,7 +730,7 @@
             "type": "integer"
           },
           "hours_of_service": {
-            "default": true,
+            "default": false,
             "description": "Insert FMCSA rest breaks into ETAs.",
             "title": "Hours Of Service",
             "type": "boolean"
